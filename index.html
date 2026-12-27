@@ -68,10 +68,12 @@ const bike=new THREE.Group();scene.add(bike);
 const frame=mat(0x315c52,.45), dark=mat(0x202626,.65), rubber=mat(0x171b1c), metal=mat(0xb9c1bd,.35), saddleMat=mat(0x242b2a), riderMat=mat(0xd9a45b), skin=mat(0xb9825f);
 function tube(parent,a,b,r,material){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),dir=new THREE.Vector3().subVectors(B,A);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,dir.length(),8),material);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());m.castShadow=true;parent.add(m);return m}
 const rear=[0,.68,-.82], front=[0,.68,.92], crank=[0,.55,-.03], seat=[0,1.12,-.48], head=[0,1.08,.58];
-tube(bike,rear,seat,.045,frame);tube(bike,seat,crank,.045,frame);tube(bike,crank,rear,.045,frame);tube(bike,seat,head,.045,frame);tube(bike,head,crank,.045,frame);tube(bike,head,front,.04,metal);tube(bike,seat,[0,1.5,-.52],.035,metal);
-tube(bike,[0,1.5,-.52],[-.34,1.5,-.52],.055,saddleMat);tube(bike,head,[0,1.42,.58],.035,metal);tube(bike,[0,1.42,.58],[-.36,1.42,.58],.035,dark);tube(bike,[0,1.42,.58],[.36,1.42,.58],.035,dark);
+const steeringPivot=new THREE.Group();steeringPivot.position.set(0,1.08,.58);bike.add(steeringPivot);
+tube(bike,rear,seat,.045,frame);tube(bike,seat,crank,.045,frame);tube(bike,crank,rear,.045,frame);tube(bike,seat,head,.045,frame);tube(bike,head,crank,.045,frame);tube(steeringPivot,[0,0,0],[0,-.4,.34],.04,metal);tube(bike,seat,[0,1.5,-.52],.035,metal);
+tube(bike,[0,1.5,-.52],[-.34,1.5,-.52],.055,saddleMat);tube(steeringPivot,[0,0,0],[0,.34,0],.035,metal);tube(steeringPivot,[0,.34,0],[-.36,.34,0],.035,dark);tube(steeringPivot,[0,.34,0],[.36,.34,0],.035,dark);
 function wheel(z){const g=new THREE.Group();g.position.set(0,.68,z);const tor=new THREE.Mesh(new THREE.TorusGeometry(.52,.075,12,36),rubber);tor.rotation.y=Math.PI/2;tor.castShadow=true;g.add(tor);const rim=new THREE.Mesh(new THREE.TorusGeometry(.45,.018,8,36),metal);rim.rotation.y=Math.PI/2;g.add(rim);for(let i=0;i<16;i++){const a=i*Math.PI/8;const p1=[-.0,Math.sin(a)*.44,Math.cos(a)*.44],p2=[0,-Math.sin(a)*.44,-Math.cos(a)*.44];tube(g,p1,p2,.008,metal)}const hub=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.16,12),metal);hub.rotation.z=Math.PI/2;g.add(hub);bike.add(g);return g}
 const rearWheel=wheel(-.82),frontWheel=wheel(.92);
+steeringPivot.add(frontWheel);frontWheel.position.set(0,-.4,.34);
 const crankArm=new THREE.Group();crankArm.position.set(0,.55,-.03);bike.add(crankArm);tube(crankArm,[0,0,0],[0,.28,.13],.025,metal);tube(crankArm,[0,0,0],[0,-.28,-.13],.025,metal);
 const pedal=new THREE.Mesh(new THREE.BoxGeometry(.22,.045,.08),dark);pedal.position.set(0,.3,.13);crankArm.add(pedal);
 const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.48,5,10),riderMat);torso.position.set(0,1.55,-.05);torso.rotation.x=-.48;torso.castShadow=true;bike.add(torso);
@@ -131,7 +133,8 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  if(keys.go)velocity=Math.min(velocity+4.5*dt,13);else if(!keys.reverse)velocity=Math.max(0,velocity-1.0*dt);
  if(keys.brake)velocity=Math.abs(velocity)<.15?0:velocity-Math.sign(velocity)*10*dt;
  if(keys.reverse)velocity=Math.max(-3.5,velocity-5.5*dt);
- const steer=(keys.left?1:0)-(keys.right?1:0);if(velocity>.15)heading+=steer*dt*(.9+velocity*.075);
+ const steer=(keys.right?1:0)-(keys.left?1:0);if(Math.abs(velocity)>.15){const travelDirection=Math.sign(velocity);heading+=steer*travelDirection*dt*(.9+Math.abs(velocity)*.075);}
+ steeringPivot.rotation.y=steer*.48;
  bike.rotation.y=heading;bike.position.x+=Math.sin(heading)*velocity*dt;bike.position.z+=Math.cos(heading)*velocity*dt;
  rearWheel.rotation.x+=velocity*dt*1.9;frontWheel.rotation.x+=velocity*dt*1.9;
  if(velocity>.25)ridePhase+=dt*(2.2+velocity*.65);
