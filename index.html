@@ -78,6 +78,46 @@ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.48,5,10),riderMat);tor
 const headMesh=new THREE.Mesh(new THREE.SphereGeometry(.16,16,12),skin);headMesh.position.set(0,1.95,.12);headMesh.castShadow=true;bike.add(headMesh);
 const helmet=new THREE.Mesh(new THREE.SphereGeometry(.18,16,10,0,Math.PI*2,0,Math.PI/2),mat(0xe5e8df));helmet.position.set(0,2.04,.12);bike.add(helmet);
 tube(bike,[0,1.48,-.18],[0,.78,-.2],.075,dark); // simple leg silhouette
+// Extra gravel-bike details: disc brakes, drivetrain, cables and rider limbs.
+function sideDisc(z){
+ const disc=new THREE.Mesh(new THREE.TorusGeometry(.235,.012,8,40),metal);
+ disc.rotation.y=Math.PI/2;disc.position.set(.105,.68,z);bike.add(disc);
+ const hubRing=new THREE.Mesh(new THREE.TorusGeometry(.075,.009,6,24),metal);
+ hubRing.rotation.y=Math.PI/2;hubRing.position.set(.112,.68,z);bike.add(hubRing);
+ const caliper=new THREE.Mesh(new THREE.BoxGeometry(.10,.16,.10),dark);
+ caliper.position.set(.13,.91,z+.12);bike.add(caliper);
+}
+sideDisc(-.82);sideDisc(.92);
+// Chainring, cassette and visible chain line.
+const chainring=new THREE.Mesh(new THREE.TorusGeometry(.19,.018,8,36),metal);
+chainring.position.set(.105,.55,-.03);chainring.rotation.y=Math.PI/2;bike.add(chainring);
+const cassette=new THREE.Mesh(new THREE.TorusGeometry(.12,.018,8,28),metal);
+cassette.position.set(.11,.68,-.82);cassette.rotation.y=Math.PI/2;bike.add(cassette);
+tube(bike,[.12,.55,-.03],[.12,.68,-.82],.012,metal);
+tube(bike,[.12,.55,-.03],[.12,.68,-.82],.012,metal);
+const crankPedalL=new THREE.Mesh(new THREE.BoxGeometry(.24,.05,.09),dark);
+crankPedalL.position.set(-.13,.28,-.16);bike.add(crankPedalL);
+// Rider arms: shoulders, elbows and hands reach the gravel handlebar.
+for(const s of [-1,1]){
+ const shoulder=[s*.15,1.68,.02], elbow=[s*.27,1.49,.34], hand=[s*.34,1.42,.58];
+ tube(bike,shoulder,elbow,.065,riderMat);
+ tube(bike,elbow,hand,.052,riderMat);
+ const glove=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),dark);
+ glove.position.set(...hand);bike.add(glove);
+ const knee=[s*.17,1.02,-.02], ankle=[s*.12,.72,-.18], hip=[s*.11,1.35,-.13];
+ tube(bike,hip,knee,.095,dark);
+ tube(bike,knee,ankle,.065,dark);
+ const shoe=new THREE.Mesh(new THREE.BoxGeometry(.13,.10,.24),dark);
+ shoe.position.set(s*.12,.68,-.12);bike.add(shoe);
+ const sleeve=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),riderMat);
+ sleeve.position.set(...shoulder);bike.add(sleeve);
+}
+// Small front and rear reflectors.
+const reflectorMat=new THREE.MeshStandardMaterial({color:0xffd36a,emissive:0x553000});
+const frontReflector=new THREE.Mesh(new THREE.BoxGeometry(.10,.07,.04),reflectorMat);
+frontReflector.position.set(0,1.36,.70);bike.add(frontReflector);
+const rearLight=new THREE.Mesh(new THREE.BoxGeometry(.10,.07,.05),new THREE.MeshStandardMaterial({color:0xe84b42,emissive:0x66100b}));
+rearLight.position.set(0,1.24,-.55);bike.add(rearLight);
 bike.position.set(0,0,4);
 const keys={go:false,brake:false,left:false,right:false};let velocity=0,heading=0;const clock=new THREE.Clock();
 document.querySelectorAll('.ctrl').forEach(btn=>{const k=btn.dataset.key;const on=e=>{e.preventDefault();keys[k]=true;btn.classList.add('down')},off=e=>{e.preventDefault();keys[k]=false;btn.classList.remove('down')};btn.addEventListener('pointerdown',on);btn.addEventListener('pointerup',off);btn.addEventListener('pointerleave',off);btn.addEventListener('pointercancel',off)});
