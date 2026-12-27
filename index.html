@@ -16,7 +16,7 @@
 .cluster{display:flex;gap:10px;align-items:end;pointer-events:auto}
 .ctrl{width:64px;height:64px;border:1px solid #ffffff88;border-radius:50%;background:#17352c88;color:white;font-size:23px;font-weight:800;touch-action:none;user-select:none;box-shadow:0 4px 14px #10251d44}
 .ctrl.long{width:72px;height:72px;background:#e7a94cdd;color:#24352c}.ctrl:active,.ctrl.down{background:#f3d28c;color:#24352c}
-#footer{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:10px;opacity:.8;white-space:nowrap}
+#cameraTools{position:fixed;right:14px;top:112px;display:flex;gap:7px;pointer-events:auto;z-index:5}\n.camBtn{width:38px;height:38px;border:1px solid #ffffff99;border-radius:13px;background:#17352caa;color:white;font-size:19px;font-weight:800;box-shadow:0 3px 10px #10251d44;touch-action:manipulation}\n.camBtn:active{background:#e7a94c;color:#24352c}\n#cameraHint{position:fixed;right:14px;top:155px;padding:5px 8px;border-radius:10px;background:#17352c88;color:white;font-size:9px;text-shadow:0 1px 3px #17352c;pointer-events:none}\n#footer{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:10px;opacity:.8;white-space:nowrap}
 @media(min-width:800px){#controls{opacity:.8}.ctrl{width:58px;height:58px}}
 </style>
 </head>
@@ -26,7 +26,7 @@
  <div id="hint">WASD / tombol layar untuk bersepeda</div>
  <div id="footer">FREE RIDE • SIANG CERAH</div>
 </div>
-<div id="controls">
+<div id="cameraTools"><button class="camBtn" id="camOut" aria-label="Zoom out">−</button><button class="camBtn" id="camReset" aria-label="Reset camera">⟳</button><button class="camBtn" id="camIn" aria-label="Zoom in">+</button></div><div id="cameraHint">GESER LAYAR • ATUR KAMERA</div>\n<div id="controls">
  <div class="cluster"><button class="ctrl" data-key="left">‹</button><button class="ctrl" data-key="right">›</button></div>
  <div class="cluster"><button class="ctrl" data-key="brake">−</button><button class="ctrl" data-key="reverse">▼</button><button class="ctrl long" data-key="go">▲</button></div>
 </div>
@@ -129,6 +129,17 @@ document.querySelectorAll('.ctrl').forEach(btn=>{const k=btn.dataset.key;const o
 addEventListener('keydown',e=>{if(['ArrowUp','w','W'].includes(e.key))keys.go=true;if(['ArrowDown','s','S',' '].includes(e.key))keys.brake=true;if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;if(['ArrowRight','d','D'].includes(e.key))keys.right=true});
 addEventListener('keyup',e=>{if(['ArrowUp','w','W'].includes(e.key))keys.go=false;if(['ArrowDown','s','S',' '].includes(e.key))keys.brake=false;if(['ArrowLeft','a','A'].includes(e.key))keys.left=false;if(['ArrowRight','d','D'].includes(e.key))keys.right=false});
 const lookTarget=new THREE.Vector3();
+let cameraYaw=0,cameraPitch=.22,cameraDistance=7.2;
+let dragCamera=false,lastPointerX=0,lastPointerY=0;
+renderer.domElement.style.touchAction='none';
+renderer.domElement.addEventListener('pointerdown',e=>{dragCamera=true;lastPointerX=e.clientX;lastPointerY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!dragCamera)return;const dx=e.clientX-lastPointerX,dy=e.clientY-lastPointerY;lastPointerX=e.clientX;lastPointerY=e.clientY;cameraYaw-=dx*.008;cameraPitch=Math.max(-.12,Math.min(.82,cameraPitch+dy*.006))});
+const stopCameraDrag=()=>{dragCamera=false};
+renderer.domElement.addEventListener('pointerup',stopCameraDrag);renderer.domElement.addEventListener('pointercancel',stopCameraDrag);
+renderer.domElement.addEventListener('wheel',e=>{cameraDistance=Math.max(4.2,Math.min(12,cameraDistance+Math.sign(e.deltaY)*.45));e.preventDefault()},{passive:false});
+document.getElementById('camIn').addEventListener('click',()=>cameraDistance=Math.max(4.2,cameraDistance-.7));
+document.getElementById('camOut').addEventListener('click',()=>cameraDistance=Math.min(12,cameraDistance+.7));
+document.getElementById('camReset').addEventListener('click',()=>{cameraYaw=0;cameraPitch=.22;cameraDistance=7.2});
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
  if(keys.go)velocity=Math.min(velocity+4.5*dt,13);else if(!keys.reverse)velocity=Math.max(0,velocity-1.0*dt);
  if(keys.brake)velocity=Math.abs(velocity)<.15?0:velocity-Math.sign(velocity)*10*dt;
@@ -143,7 +154,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  if(velocity>.25)ridePhase+=dt*(2.2+velocity*.65);
  crankArm.rotation.x=-ridePhase;
  riderLegs.forEach(leg=>{leg.group.rotation.x=Math.sin(ridePhase+(leg.side<0?Math.PI:0))*.42;});
- const back=new THREE.Vector3(Math.sin(heading)*-6,3.1,Math.cos(heading)*-6);const desired=bike.position.clone().add(back);camera.position.lerp(desired,1-Math.pow(.001,dt));lookTarget.set(bike.position.x,1.1,bike.position.z+2.4);camera.lookAt(lookTarget);
+ const viewAngle=heading+cameraYaw;const horizontal=Math.cos(cameraPitch)*cameraDistance;const desired=new THREE.Vector3(bike.position.x-Math.sin(viewAngle)*horizontal,bike.position.y+1.1+Math.sin(cameraPitch)*cameraDistance,bike.position.z-Math.cos(viewAngle)*horizontal);camera.position.lerp(desired,1-Math.pow(.001,dt));const forward=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));lookTarget.copy(bike.position).add(forward.multiplyScalar(1.15));lookTarget.y+=1.05;camera.lookAt(lookTarget);
  document.getElementById('speed').textContent=Math.round(Math.abs(velocity)*3.6);
  renderer.render(scene,camera)}
 animate();
