@@ -28,7 +28,7 @@
 </div>
 <div id="controls">
  <div class="cluster"><button class="ctrl" data-key="left">‹</button><button class="ctrl" data-key="right">›</button></div>
- <div class="cluster"><button class="ctrl" data-key="brake">−</button><button class="ctrl long" data-key="go">▲</button></div>
+ <div class="cluster"><button class="ctrl" data-key="brake">−</button><button class="ctrl" data-key="reverse">▼</button><button class="ctrl long" data-key="go">▲</button></div>
 </div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -97,18 +97,21 @@ tube(bike,[.12,.55,-.03],[.12,.68,-.82],.012,metal);
 tube(bike,[.12,.55,-.03],[.12,.68,-.82],.012,metal);
 const crankPedalL=new THREE.Mesh(new THREE.BoxGeometry(.24,.05,.09),dark);
 crankPedalL.position.set(-.13,.28,-.16);bike.add(crankPedalL);
-// Rider arms: shoulders, elbows and hands reach the gravel handlebar.
+// Rider arms and animated legs.
+const riderLegs=[];
 for(const s of [-1,1]){
  const shoulder=[s*.15,1.68,.02], elbow=[s*.27,1.49,.34], hand=[s*.34,1.42,.58];
  tube(bike,shoulder,elbow,.065,riderMat);
  tube(bike,elbow,hand,.052,riderMat);
  const glove=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),dark);
  glove.position.set(...hand);bike.add(glove);
- const knee=[s*.17,1.02,-.02], ankle=[s*.12,.72,-.18], hip=[s*.11,1.35,-.13];
- tube(bike,hip,knee,.095,dark);
- tube(bike,knee,ankle,.065,dark);
+ const hip=[s*.11,1.35,-.13];
+ const legGroup=new THREE.Group();legGroup.position.set(...hip);bike.add(legGroup);
+ tube(legGroup,[0,0,0],[s*.06,-.30,.12],.095,dark);
+ tube(legGroup,[s*.06,-.30,.12],[s*.01,-.63,-.05],.065,dark);
  const shoe=new THREE.Mesh(new THREE.BoxGeometry(.13,.10,.24),dark);
- shoe.position.set(s*.12,.68,-.12);bike.add(shoe);
+ shoe.position.set(s*.01,-.66,.02);legGroup.add(shoe);
+ riderLegs.push({group:legGroup,side:s});
  const sleeve=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),riderMat);
  sleeve.position.set(...shoulder);bike.add(sleeve);
 }
@@ -119,19 +122,23 @@ frontReflector.position.set(0,1.36,.70);bike.add(frontReflector);
 const rearLight=new THREE.Mesh(new THREE.BoxGeometry(.10,.07,.05),new THREE.MeshStandardMaterial({color:0xe84b42,emissive:0x66100b}));
 rearLight.position.set(0,1.24,-.55);bike.add(rearLight);
 bike.position.set(0,0,4);
-const keys={go:false,brake:false,left:false,right:false};let velocity=0,heading=0;const clock=new THREE.Clock();
+const keys={go:false,brake:false,reverse:false,left:false,right:false};let velocity=0,heading=0,ridePhase=0;const clock=new THREE.Clock();
 document.querySelectorAll('.ctrl').forEach(btn=>{const k=btn.dataset.key;const on=e=>{e.preventDefault();keys[k]=true;btn.classList.add('down')},off=e=>{e.preventDefault();keys[k]=false;btn.classList.remove('down')};btn.addEventListener('pointerdown',on);btn.addEventListener('pointerup',off);btn.addEventListener('pointerleave',off);btn.addEventListener('pointercancel',off)});
 addEventListener('keydown',e=>{if(['ArrowUp','w','W'].includes(e.key))keys.go=true;if(['ArrowDown','s','S',' '].includes(e.key))keys.brake=true;if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;if(['ArrowRight','d','D'].includes(e.key))keys.right=true});
 addEventListener('keyup',e=>{if(['ArrowUp','w','W'].includes(e.key))keys.go=false;if(['ArrowDown','s','S',' '].includes(e.key))keys.brake=false;if(['ArrowLeft','a','A'].includes(e.key))keys.left=false;if(['ArrowRight','d','D'].includes(e.key))keys.right=false});
 const lookTarget=new THREE.Vector3();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
- if(keys.go)velocity=Math.min(velocity+4.5*dt,13);else velocity=Math.max(0,velocity-1.0*dt);
- if(keys.brake)velocity=Math.max(0,velocity-10*dt);
+ if(keys.go)velocity=Math.min(velocity+4.5*dt,13);else if(!keys.reverse)velocity=Math.max(0,velocity-1.0*dt);
+ if(keys.brake)velocity=Math.abs(velocity)<.15?0:velocity-Math.sign(velocity)*10*dt;
+ if(keys.reverse)velocity=Math.max(-3.5,velocity-5.5*dt);
  const steer=(keys.left?1:0)-(keys.right?1:0);if(velocity>.15)heading+=steer*dt*(.9+velocity*.075);
  bike.rotation.y=heading;bike.position.x+=Math.sin(heading)*velocity*dt;bike.position.z+=Math.cos(heading)*velocity*dt;
- rearWheel.rotation.x+=velocity*dt*1.9;frontWheel.rotation.x+=velocity*dt*1.9;crankArm.rotation.x-=velocity*dt*1.8;
+ rearWheel.rotation.x+=velocity*dt*1.9;frontWheel.rotation.x+=velocity*dt*1.9;
+ if(velocity>.25)ridePhase+=dt*(2.2+velocity*.65);
+ crankArm.rotation.x=-ridePhase;
+ riderLegs.forEach(leg=>{leg.group.rotation.x=Math.sin(ridePhase+(leg.side<0?Math.PI:0))*.42;});
  const back=new THREE.Vector3(Math.sin(heading)*-6,3.1,Math.cos(heading)*-6);const desired=bike.position.clone().add(back);camera.position.lerp(desired,1-Math.pow(.001,dt));lookTarget.set(bike.position.x,1.1,bike.position.z+2.4);camera.lookAt(lookTarget);
- document.getElementById('speed').textContent=Math.round(velocity*3.6);
+ document.getElementById('speed').textContent=Math.round(Math.abs(velocity)*3.6);
  renderer.render(scene,camera)}
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
