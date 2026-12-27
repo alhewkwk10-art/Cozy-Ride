@@ -135,9 +135,9 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  if(keys.reverse)velocity=Math.max(-3.5,velocity-5.5*dt);
  const steer=(keys.left?1:0)-(keys.right?1:0);if(Math.abs(velocity)>.15){const travelDirection=Math.sign(velocity);heading+=steer*travelDirection*dt*(.9+Math.abs(velocity)*.075);}
  steeringPivot.rotation.y=steer*.48;
- const targetLean=steer*(Math.min(Math.abs(velocity)/7,1)*.16);
+ const targetLean=steer*(Math.min(Math.abs(velocity)/5,1)*.34);
  riderLean+=(targetLean-riderLean)*Math.min(1,dt*5);
- torso.rotation.z=riderLean;headMesh.rotation.z=riderLean*.35;helmet.rotation.z=riderLean*.35;
+ torso.rotation.z=riderLean;headMesh.rotation.z=riderLean*.55;helmet.rotation.z=riderLean*.55;
  bike.rotation.y=heading;bike.position.x+=Math.sin(heading)*velocity*dt;bike.position.z+=Math.cos(heading)*velocity*dt;
  rearWheel.rotation.x+=velocity*dt*1.9;frontWheel.rotation.x+=velocity*dt*1.9;
  if(velocity>.25)ridePhase+=dt*(2.2+velocity*.65);
