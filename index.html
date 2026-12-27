@@ -124,7 +124,7 @@ frontReflector.position.set(0,1.36,.70);bike.add(frontReflector);
 const rearLight=new THREE.Mesh(new THREE.BoxGeometry(.10,.07,.05),new THREE.MeshStandardMaterial({color:0xe84b42,emissive:0x66100b}));
 rearLight.position.set(0,1.24,-.55);bike.add(rearLight);
 bike.position.set(0,0,4);
-const keys={go:false,brake:false,reverse:false,left:false,right:false};let velocity=0,heading=0,ridePhase=0;const clock=new THREE.Clock();
+const keys={go:false,brake:false,reverse:false,left:false,right:false};let velocity=0,heading=0,ridePhase=0,riderLean=0;const clock=new THREE.Clock();
 document.querySelectorAll('.ctrl').forEach(btn=>{const k=btn.dataset.key;const on=e=>{e.preventDefault();keys[k]=true;btn.classList.add('down')},off=e=>{e.preventDefault();keys[k]=false;btn.classList.remove('down')};btn.addEventListener('pointerdown',on);btn.addEventListener('pointerup',off);btn.addEventListener('pointerleave',off);btn.addEventListener('pointercancel',off)});
 addEventListener('keydown',e=>{if(['ArrowUp','w','W'].includes(e.key))keys.go=true;if(['ArrowDown','s','S',' '].includes(e.key))keys.brake=true;if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;if(['ArrowRight','d','D'].includes(e.key))keys.right=true});
 addEventListener('keyup',e=>{if(['ArrowUp','w','W'].includes(e.key))keys.go=false;if(['ArrowDown','s','S',' '].includes(e.key))keys.brake=false;if(['ArrowLeft','a','A'].includes(e.key))keys.left=false;if(['ArrowRight','d','D'].includes(e.key))keys.right=false});
@@ -135,6 +135,9 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  if(keys.reverse)velocity=Math.max(-3.5,velocity-5.5*dt);
  const steer=(keys.left?1:0)-(keys.right?1:0);if(Math.abs(velocity)>.15){const travelDirection=Math.sign(velocity);heading+=steer*travelDirection*dt*(.9+Math.abs(velocity)*.075);}
  steeringPivot.rotation.y=steer*.48;
+ const targetLean=steer*(Math.min(Math.abs(velocity)/7,1)*.16);
+ riderLean+=(targetLean-riderLean)*Math.min(1,dt*5);
+ torso.rotation.z=riderLean;headMesh.rotation.z=riderLean*.35;helmet.rotation.z=riderLean*.35;
  bike.rotation.y=heading;bike.position.x+=Math.sin(heading)*velocity*dt;bike.position.z+=Math.cos(heading)*velocity*dt;
  rearWheel.rotation.x+=velocity*dt*1.9;frontWheel.rotation.x+=velocity*dt*1.9;
  if(velocity>.25)ridePhase+=dt*(2.2+velocity*.65);
