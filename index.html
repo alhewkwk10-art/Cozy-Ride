@@ -99,14 +99,16 @@ tube(bike,[.12,.55,-.03],[.12,.68,-.82],.012,metal);
 tube(bike,[.12,.55,-.03],[.12,.68,-.82],.012,metal);
 const crankPedalL=new THREE.Mesh(new THREE.BoxGeometry(.24,.05,.09),dark);
 crankPedalL.position.set(-.13,.28,-.16);bike.add(crankPedalL);
-// Rider arms and animated legs.
+// Rider arms are parented to the steering assembly so hands follow the bars.
 const riderLegs=[];
 for(const s of [-1,1]){
- const shoulder=[s*.15,1.68,.02], elbow=[s*.27,1.49,.34], hand=[s*.34,1.42,.58];
- tube(bike,shoulder,elbow,.065,riderMat);
- tube(bike,elbow,hand,.052,riderMat);
+ const shoulder=[s*.15,.60,-.56], elbow=[s*.27,.41,-.24], hand=[s*.34,.34,0];
+ tube(steeringPivot,shoulder,elbow,.065,riderMat);
+ tube(steeringPivot,elbow,hand,.052,riderMat);
  const glove=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),dark);
- glove.position.set(...hand);bike.add(glove);
+ glove.position.set(...hand);steeringPivot.add(glove);
+ const sleeve=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),riderMat);
+ sleeve.position.set(...shoulder);steeringPivot.add(sleeve);
  const hip=[s*.11,1.35,-.13];
  const legGroup=new THREE.Group();legGroup.position.set(...hip);bike.add(legGroup);
  tube(legGroup,[0,0,0],[s*.06,-.30,.12],.095,dark);
@@ -114,8 +116,6 @@ for(const s of [-1,1]){
  const shoe=new THREE.Mesh(new THREE.BoxGeometry(.13,.10,.24),dark);
  shoe.position.set(s*.01,-.66,.02);legGroup.add(shoe);
  riderLegs.push({group:legGroup,side:s});
- const sleeve=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),riderMat);
- sleeve.position.set(...shoulder);bike.add(sleeve);
 }
 // Small front and rear reflectors.
 const reflectorMat=new THREE.MeshStandardMaterial({color:0xffd36a,emissive:0x553000});
@@ -133,7 +133,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  if(keys.go)velocity=Math.min(velocity+4.5*dt,13);else if(!keys.reverse)velocity=Math.max(0,velocity-1.0*dt);
  if(keys.brake)velocity=Math.abs(velocity)<.15?0:velocity-Math.sign(velocity)*10*dt;
  if(keys.reverse)velocity=Math.max(-3.5,velocity-5.5*dt);
- const steer=(keys.right?1:0)-(keys.left?1:0);if(Math.abs(velocity)>.15){const travelDirection=Math.sign(velocity);heading+=steer*travelDirection*dt*(.9+Math.abs(velocity)*.075);}
+ const steer=(keys.left?1:0)-(keys.right?1:0);if(Math.abs(velocity)>.15){const travelDirection=Math.sign(velocity);heading+=steer*travelDirection*dt*(.9+Math.abs(velocity)*.075);}
  steeringPivot.rotation.y=steer*.48;
  bike.rotation.y=heading;bike.position.x+=Math.sin(heading)*velocity*dt;bike.position.z+=Math.cos(heading)*velocity*dt;
  rearWheel.rotation.x+=velocity*dt*1.9;frontWheel.rotation.x+=velocity*dt*1.9;
