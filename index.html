@@ -641,7 +641,7 @@ document.getElementById('camIn').addEventListener('click',()=>cameraDistance=Mat
 document.getElementById('camOut').addEventListener('click',()=>cameraDistance=Math.min(12,cameraDistance+.7));
 document.getElementById('camReset').addEventListener('click',()=>{cameraYaw=0;cameraPitch=.22;cameraDistance=7.2});
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
- if(keys.go)velocity=Math.min(velocity+4.5*dt,10);else if(!keys.reverse)velocity=Math.max(0,velocity-1.0*dt);
+ if(keys.go)velocity=Math.min(velocity+4.5*dt,50/3.6);else if(!keys.reverse)velocity=Math.max(0,velocity-1.0*dt);
  if(keys.brake)velocity=Math.abs(velocity)<.15?0:velocity-Math.sign(velocity)*10*dt;
  if(keys.reverse)velocity=Math.max(-3.5,velocity-5.5*dt);
  const steer=(keys.left?1:0)-(keys.right?1:0);
