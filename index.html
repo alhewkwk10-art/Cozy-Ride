@@ -86,20 +86,44 @@ const sun=new THREE.DirectionalLight(0xfff1d4,2.3);sun.position.set(-25,45,-10);
 const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
 const grass=mat(0x78966b), asphalt=mat(0x42494a), edge=mat(0xc9c5b8), line=mat(0xe9e4d5), trunk=mat(0x69513b), leaves=mat(0x477451), glass=mat(0x8daeb1), concrete=mat(0xc5c2b8);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
-const road=new THREE.Mesh(new THREE.PlaneGeometry(10,360),asphalt);road.rotation.x=-Math.PI/2;road.position.set(0,0,-45);road.receiveShadow=true;scene.add(road);
-for(const x of [-5.15,5.15]){const e=new THREE.Mesh(new THREE.BoxGeometry(.28,.12,360),edge);e.position.set(x,.03,-45);scene.add(e)}
-for(let z=-215;z<140;z+=12){const dash=new THREE.Mesh(new THREE.BoxGeometry(.12,.012,5),line);dash.position.set(0,.012,z);scene.add(dash)}
-// Sidewalks and a simple BSD-inspired suburban streetscape.
-for(const x of [-7.2,7.2]){const walk=new THREE.Mesh(new THREE.BoxGeometry(3,.18,360),concrete);walk.position.set(x,-.01,-45);walk.receiveShadow=true;scene.add(walk)}
+// Curved BSD route: road, markings and sidewalks follow one continuous path.
+function routeX(z){const t=z-4;return 10*Math.sin(t/65)*Math.sin(t/130)+2.5*Math.sin(t/24)*Math.sin(t/90)}
+function routeHeading(z){return Math.atan2(routeX(z+1)-routeX(z-1),2)}
+function makeRibbon(width,y,material,zStart=-225,zEnd=255,segments=240){
+ const vertices=[],indices=[];
+ for(let i=0;i<=segments;i++){
+  const z=zStart+(zEnd-zStart)*i/segments;
+  const x=routeX(z),a=routeHeading(z),nx=Math.cos(a),nz=-Math.sin(a);
+  vertices.push(x-nx*width/2,y,z-nz*width/2,x+nx*width/2,y,z+nz*width/2);
+  if(i<segments){const p=i*2;indices.push(p,p+1,p+2,p+1,p+3,p+2)}
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,material);mesh.receiveShadow=true;scene.add(mesh);return mesh;
+}
+makeRibbon(10,0,asphalt);
+makeRibbon(.28,.035,edge,-225,255);
+for(const side of [-1,1]){
+ const curb=makeRibbon(.22,.045,edge,-225,255);
+ // Offset the curb slightly beyond each road edge.
+ const p=curb.geometry.attributes.position;
+ for(let i=0;i<p.count;i++){const z=p.getZ(i),a=routeHeading(z),offset=side*5.12;p.setX(i,p.getX(i)+Math.sin(a)*offset);p.setZ(i,p.getZ(i)+Math.cos(a)*offset)}
+ p.needsUpdate=true;curb.geometry.computeVertexNormals();
+ const walk=makeRibbon(3,-.005,concrete,-225,255);
+ const wp=walk.geometry.attributes.position;
+ for(let i=0;i<wp.count;i++){const z=wp.getZ(i),a=routeHeading(z),offset=side*7.15;wp.setX(i,wp.getX(i)+Math.sin(a)*offset);wp.setZ(i,wp.getZ(i)+Math.cos(a)*offset)}
+ wp.needsUpdate=true;walk.geometry.computeVertexNormals();
+}
+for(let z=-215;z<250;z+=12){const dash=new THREE.Mesh(new THREE.BoxGeometry(.12,.015,5),line);dash.position.set(routeX(z),.018,z);dash.rotation.y=routeHeading(z);scene.add(dash)}
+// Sidewalks and a simple BSD-inspired suburban streetscape follow the bends.
 function building(x,z,w,h,d,color){
  const b=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));body.position.y=h/2;b.add(body);
  const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.2,.22,d+.2),mat(0x555b59));roof.position.y=h+.1;b.add(roof);
  for(let yy=1.2;yy<h-0.5;yy+=1.5)for(let xx=-w/2+.8;xx<w/2-.3;xx+=1.5){const win=new THREE.Mesh(new THREE.BoxGeometry(.72,.75,.035),glass);win.position.set(xx,yy,d/2+.02);b.add(win)}
- b.position.set(x,0,z);b.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(b)
+ b.position.set(x+routeX(z),0,z);b.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(b)
 }
 const colors=[0xd6c9b4,0xc4d0ca,0xd1b9a5,0xb7c7c5,0xe0d9c9];
 for(let i=0;i<18;i++){const z=-190+i*19;building(-13-(i%3)*2,z,8,5+(i%4)*1.5,10,colors[i%colors.length]);building(14+(i%2)*2,z-7,9,6+(i%3)*2,11,colors[(i+2)%colors.length])}
-function tree(x,z,s=1){const g=new THREE.Group();const t=new THREE.Mesh(new THREE.CylinderGeometry(.16*s,.25*s,2.3*s,7),trunk);t.position.y=1.15*s;g.add(t);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.25*s,1),leaves);crown.position.y=2.8*s;g.add(crown);g.position.set(x,0,z);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g)}
+function tree(x,z,s=1){const g=new THREE.Group();const t=new THREE.Mesh(new THREE.CylinderGeometry(.16*s,.25*s,2.3*s,7),trunk);t.position.y=1.15*s;g.add(t);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.25*s,1),leaves);crown.position.y=2.8*s;g.add(crown);g.position.set(x+routeX(z),0,z);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g)}
 for(let z=-210;z<150;z+=13){tree(-8.8,z, .8+(Math.sin(z)*.15));tree(8.8,z+5,.9)}
 // Gravel bicycle, built from tubular frame parts and detailed wheels.
 const bike=new THREE.Group();scene.add(bike);
@@ -182,7 +206,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  if(keys.go)velocity=Math.min(velocity+4.5*dt,13);else if(!keys.reverse)velocity=Math.max(0,velocity-1.0*dt);
  if(keys.brake)velocity=Math.abs(velocity)<.15?0:velocity-Math.sign(velocity)*10*dt;
  if(keys.reverse)velocity=Math.max(-3.5,velocity-5.5*dt);
- const steer=(keys.left?1:0)-(keys.right?1:0);if(Math.abs(velocity)>.15){const travelDirection=Math.sign(velocity);heading+=steer*travelDirection*dt*(.9+Math.abs(velocity)*.075);}
+ const steer=(keys.left?1:0)-(keys.right?1:0);if(Math.abs(velocity)>.15){const travelDirection=Math.sign(velocity);const nextZ=bike.position.z+Math.cos(heading)*velocity*dt;heading+=routeHeading(nextZ)-routeHeading(bike.position.z);heading+=steer*travelDirection*dt*(.9+Math.abs(velocity)*.075);}
  steeringPivot.rotation.y=steer*.48;
  const targetLean=steer*(Math.min(Math.abs(velocity)/5,1)*.34);
  riderLean+=(targetLean-riderLean)*Math.min(1,dt*5);
