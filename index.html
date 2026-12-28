@@ -61,7 +61,7 @@
 <div id="hud">
  <div class="top"><div><div class="brand">COZY RIDE</div><div class="sub">BSD / SERPONG • GRAVEL PROTOTYPE</div></div><div class="speed"><span id="speed">0</span><small> km/j</small></div></div>
  <div id="hint">WASD / tombol layar untuk bersepeda</div>
- <div id="footer">FREE RIDE • SIANG CERAH</div>
+ <div id="footer">FREE RIDE • SIANG CERAH • DATA JALAN & BANGUNAN © OPENSTREETMAP</div>
 </div>
 <div id="cameraTools"><button class="camBtn" id="camOut" aria-label="Zoom out">−</button><button class="camBtn" id="camReset" aria-label="Reset camera">⟳</button><button class="camBtn" id="camIn" aria-label="Zoom in">+</button></div><div id="cameraHint">GESER LAYAR • ATUR KAMERA</div>\n<div id="controls">
  <div class="cluster"><button class="ctrl" data-key="left">‹</button><button class="ctrl" data-key="right">›</button></div>
@@ -95,16 +95,29 @@ function routeTextureRepeat(){return 1}
 const asphalt=new THREE.MeshStandardMaterial({color:0x777b7c,map:asphaltTexture,roughness:.98});
 // Approximate BSD Junction loop, anchored to public landmark coordinates and the user's Google Maps waypoint order.
 // Intermediate bends are illustrative; they are not a surveyed GPS trace.
-const routeMeters=16300,origin={lat:-6.28493,lon:106.66528};
+const origin={lat:-6.28493,lon:106.66528};
 const geo=(lat,lon)=>new THREE.Vector3((lon-origin.lon)*111320*Math.cos(origin.lat*Math.PI/180),0,-(lat-origin.lat)*111320);
-const anchors=[
+const routeWaypoints=[[106.66528,-6.28493],[106.68329,-6.30221],[106.67952,-6.29528],[106.65117,-6.30022],[106.66528,-6.28493]];
+let routeMeters=16300,routeCoordinates=null;
+try{
+ const coords=routeWaypoints.map(p=>p.join(",")).join(";");
+ const response=await fetch("https://router.project-osrm.org/route/v1/driving/"+coords+"?overview=full&geometries=geojson&steps=false",{signal:AbortSignal.timeout(12000)});
+ if(!response.ok)throw new Error("routing unavailable");
+ const data=await response.json();
+ if(data.code==="Ok"&&data.routes?.[0]?.geometry?.coordinates?.length>20){
+  routeCoordinates=data.routes[0].geometry.coordinates;
+  routeMeters=data.routes[0].distance;
+ }
+}catch(error){console.warn("OSRM route unavailable; using offline fallback route.",error)}
+const fallbackAnchors=[
  [-6.28493,106.66528],[-6.2888,106.6710],[-6.2945,106.6780],
  [-6.30221,106.68329],[-6.2990,106.6820],[-6.29528,106.67952],
  [-6.2915,106.6720],[-6.2880,106.6630],[-6.2940,106.6550],
  [-6.30022,106.65117],[-6.2960,106.6530],[-6.2900,106.6580],
  [-6.2860,106.6620],[-6.28493,106.66528]
 ].map(p=>geo(p[0],p[1]));
-const routeCurve=new THREE.CatmullRomCurve3(anchors,true,"catmullrom",.18);
+const anchors=routeCoordinates?routeCoordinates.map(p=>geo(p[1],p[0])):fallbackAnchors;
+const routeCurve=new THREE.CatmullRomCurve3(anchors,true,"catmullrom",.08);
 const routeScale=routeMeters/routeCurve.getLength();
 function routePoint(s){const p=routeCurve.getPointAt((((s%routeMeters)+routeMeters)%routeMeters)/routeMeters);return new THREE.Vector3(p.x*routeScale,0,p.z*routeScale)}
 function routeHeading(s){const p=routePoint(s-.8),q=routePoint(s+.8);return Math.atan2(q.x-p.x,q.z-p.z)}
@@ -116,14 +129,45 @@ function makeRibbon(width,y,material,offset=0,segments=4200){
 }
 makeRibbon(10,.035,asphalt);makeRibbon(.22,.045,edge,5.12);makeRibbon(.22,.045,edge,-5.12);makeRibbon(3,-.005,concrete,7.15);makeRibbon(3,-.005,concrete,-7.15);
 for(let s=0;s<routeMeters;s+=12){const p=routePoint(s),d=new THREE.Mesh(new THREE.BoxGeometry(.12,.015,5),line);d.position.set(p.x,.018,p.z);d.rotation.y=routeHeading(s);scene.add(d)}
+const placeholderBuildings=new THREE.Group();
 function building(side,s,w,h,d,color,style=0){
  const g=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));body.position.y=h/2;g.add(body);
  const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.25,.2,d+.25),mat(style%2?0x4b5552:0x68645c));roof.position.y=h+.1;g.add(roof);
  for(let yy=2.1;yy<h-.3;yy+=1.35)for(let zz=-d/2+1;zz<d/2-.4;zz+=1.45){const win=new THREE.Mesh(new THREE.BoxGeometry(.05,.78,.82),glass);win.position.set(side*(w/2+.04),yy,zz);g.add(win)}
- const p=routeSide(s,side,13);g.position.set(p.x,0,p.z);g.rotation.y=routeHeading(s);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g);
+ const p=routeSide(s,side,13);g.position.set(p.x,0,p.z);g.rotation.y=routeHeading(s);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});placeholderBuildings.add(g);
 }
 const colors=[0xd6c9b4,0xc4d0ca,0xd1b9a5,0xb7c7c5,0xe0d9c9,0xc9bda8,0xb6b9b2];
 for(let s=100,i=0;s<routeMeters;s+=52,i++){const t=s/routeMeters;if(t>.57&&t<.72)continue;const auto=t>.24&&t<.36,school=t>.12&&t<.23;building(-1,s,auto?7:9,school?8:5+(i%4)*1.3,11,auto?0xb7a58f:colors[i%7],i);building(1,s-13,9,school?7:6,12,colors[(i+2)%7],i+1)}
+scene.add(placeholderBuildings);
+async function loadOpenStreetMapBuildings(){
+ const south=-6.312,west=106.642,north=-6.274,east=106.691;
+ const query='[out:json][timeout:25];way["building"]('+south+','+west+','+north+','+east+');out body geom;';
+ try{
+  const response=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(query),signal:AbortSignal.timeout(28000)});
+  if(!response.ok)throw new Error("OpenStreetMap server unavailable");
+  const data=await response.json(),group=new THREE.Group();let count=0;
+  const facadeColors=[0xc9c2b5,0xb9c6c4,0xd4c8b7,0xb5b9b3,0xd9d2c4,0xaebbb9,0xc7b7a7];
+  for(const way of data.elements||[]){
+   const pts=way.geometry;if(!pts||pts.length<4)continue;
+   const points=pts.map(p=>geo(p.lat,p.lon));
+   if(points.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.z)))continue;
+   const shape=new THREE.Shape();shape.moveTo(points[0].x*routeScale,-points[0].z*routeScale);
+   for(let i=1;i<points.length;i++)shape.lineTo(points[i].x*routeScale,-points[i].z*routeScale);
+   shape.closePath();
+   const levels=Number(way.tags?.["building:levels"])||0;
+   const taggedHeight=parseFloat(way.tags?.height)||0;
+   const height=Math.max(3,Math.min(way.tags?.building==="garage"?5:42,taggedHeight||levels*3.15||6.5));
+   const geometry=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,curveSegments:1});
+   geometry.rotateX(-Math.PI/2);
+   const color=facadeColors[Math.abs(Number(way.id)||count)%facadeColors.length];
+   const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color,roughness:.88}));
+   mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);count++;
+  }
+  if(count>12){scene.add(group);placeholderBuildings.visible=false;console.info("OpenStreetMap building footprints loaded:",count)}
+  else console.warn("Not enough mapped building footprints; keeping fallback scenery.");
+ }catch(error){console.warn("OSM building footprints unavailable; keeping fallback scenery.",error)}
+}
+loadOpenStreetMapBuildings();
 function tree(side,s,size=1){const g=new THREE.Group(),tr=new THREE.Mesh(new THREE.CylinderGeometry(.16*size,.25*size,2.3*size,7),trunk);tr.position.y=1.15*size;g.add(tr);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.25*size,1),leaves);crown.position.y=2.8*size;g.add(crown);const p=routeSide(s,side,9);g.position.set(p.x,0,p.z);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g)}
 for(let s=20;s<routeMeters;s+=30){tree(-1,s,.9);tree(1,s+5,1)}
 // Open-air landscaped landmark zone near The Breeze.
