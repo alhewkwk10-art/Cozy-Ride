@@ -134,119 +134,118 @@ function makeRibbon(width,y,material,offset=0,segments=700){
 makeRibbon(10,.035,asphalt);makeRibbon(.22,.045,edge,5.12);makeRibbon(.22,.045,edge,-5.12);makeRibbon(3,-.005,concrete,7.15);makeRibbon(3,-.005,concrete,-7.15);
 // Continuous center marking uses one mesh instead of hundreds of tiny draw calls.
 makeRibbon(.13,.055,line,0,700);
-// Roadside architecture: stronger, clearly visible windows, doors, shopfronts and facade trim.
-const placeholderBuildings=new THREE.Group();
-const facadeTrim=mat(0xe9e2d3), darkGlass=mat(0x31515b,.22), balconyMat=mat(0x46514d), roofMat=mat(0x555b56), signMat=mat(0x315c52);
-const windowFrame=mat(0xf0e9dc), doorMat=mat(0x34494b,.3), awningMats=[mat(0x315c52),mat(0xb66b4b),mat(0xd2b77c)];
-function building(side,s,w,h,d,color,style=0){
- const g=new THREE.Group(),bodyMat=mat(color,.9);
- const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),bodyMat);body.position.y=h/2;g.add(body);
- const plinth=new THREE.Mesh(new THREE.BoxGeometry(w+.18,.38,d+.18),mat(0x777a70));plinth.position.y=.19;g.add(plinth);
- const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.38,.2,d+.38),roofMat);roof.position.y=h+.1;g.add(roof);
- // Strong architectural details: floor cornices, corner pilasters and parapet caps.
- for(let floor=1;floor<Math.max(2,Math.floor(h/2.85));floor++){
-  const band=new THREE.Mesh(new THREE.BoxGeometry(w+.28,.16,d+.28),facadeTrim);band.position.y=floor*2.85+.08;g.add(band);
- }
- for(const x of [-1,1])for(const z of [-1,1]){
-  const pilaster=new THREE.Mesh(new THREE.BoxGeometry(.28,h-.25,.28),facadeTrim);
-  pilaster.position.set(x*(w/2+.08),h/2,z*(d/2+.08));g.add(pilaster);
- }
- const floors=Math.max(1,Math.floor((h-.5)/2.85)),columns=Math.max(3,Math.floor(d/2.55));
- for(let floor=0;floor<floors;floor++){
-  const yy=1.05+floor*2.85;
-  for(let col=0;col<columns;col++){
-   const zz=-d/2+1.15+col*((d-2.3)/Math.max(1,columns-1)),fw=1.22,fh=1.62;
-   const frame=new THREE.Mesh(new THREE.BoxGeometry(.18,fh+.22,fw+.22),windowFrame);frame.position.set(side*(w/2+.07),yy,zz);g.add(frame);
-   const pane=new THREE.Mesh(new THREE.BoxGeometry(.075,fh,fw),darkGlass);pane.position.set(side*(w/2+.17),yy,zz);g.add(pane);
-   const mullion=new THREE.Mesh(new THREE.BoxGeometry(.09,fh,.075),windowFrame);mullion.position.set(side*(w/2+.22),yy,zz);g.add(mullion);
-   const sill=new THREE.Mesh(new THREE.BoxGeometry(.3,.13,fw+.42),facadeTrim);sill.position.set(side*(w/2+.2),yy-.91,zz);g.add(sill);
-   const lintel=new THREE.Mesh(new THREE.BoxGeometry(.24,.14,fw+.34),facadeTrim);lintel.position.set(side*(w/2+.2),yy+.91,zz);g.add(lintel);
-   if((col+floor+style)%2===0){
-    const planter=new THREE.Mesh(new THREE.BoxGeometry(.22,.22,fw*.72),mat(0x765b42));planter.position.set(side*(w/2+.32),yy-1.08,zz);g.add(planter);
-    const flowers=new THREE.Mesh(new THREE.BoxGeometry(.2,.12,fw*.62),mat(0x62834e));flowers.position.set(side*(w/2+.34),yy-.91,zz);g.add(flowers);
-   }
-   if(style%3===0&&floor>0){
-    const balcony=new THREE.Mesh(new THREE.BoxGeometry(.72,.09,1.62),concrete);balcony.position.set(side*(w/2+.42),yy-.65,zz);g.add(balcony);
-    const rail=new THREE.Mesh(new THREE.BoxGeometry(.06,.52,1.62),balconyMat);rail.position.set(side*(w/2+.78),yy-.39,zz);g.add(rail);
-    for(let r=-1;r<=1;r++){const baluster=new THREE.Mesh(new THREE.BoxGeometry(.045,.48,.045),balconyMat);baluster.position.set(side*(w/2+.78),yy-.39,zz+r*.48);g.add(baluster)}
-   }
-  }
- }
- const shop=new THREE.Mesh(new THREE.BoxGeometry(.09,1.95,d*.72),doorMat);shop.position.set(side*(w/2+.09),1.35,0);g.add(shop);
- const door=new THREE.Mesh(new THREE.BoxGeometry(.12,1.85,.95),mat(0x263d42,.25));door.position.set(side*(w/2+.17),1.32,-d*.29);g.add(door);
- const handle=new THREE.Mesh(new THREE.BoxGeometry(.05,.18,.045),facadeTrim);handle.position.set(side*(w/2+.25),1.3,-d*.29+.32);g.add(handle);
- const fascia=new THREE.Mesh(new THREE.BoxGeometry(.25,.48,d*.82),signMat);fascia.position.set(side*(w/2+.17),2.55,0);g.add(fascia);
- const awning=new THREE.Mesh(new THREE.BoxGeometry(.75,.12,d*.78),awningMats[style%3]);awning.position.set(side*(w/2+.45),2.24,0);g.add(awning);
- for(const z of [-d/2+.12,d/2-.12]){const parapet=new THREE.Mesh(new THREE.BoxGeometry(w+.18,.42,.2),facadeTrim);parapet.position.set(0,h+.36,z);g.add(parapet)}
- if(style%2===0){const hvac=new THREE.Mesh(new THREE.BoxGeometry(1.25,.68,.95),mat(0x858b86));hvac.position.set(0,h+.5,d*.2);g.add(hvac)}
- const p=routeSide(s,side,12.5+((style%3)*1.1));g.position.set(p.x,0,p.z);g.rotation.y=routeHeading(s);
- g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});placeholderBuildings.add(g);
-}
-const colors=[0xd6c9b4,0xc4d0ca,0xd1b9a5,0xb7c7c5,0xe0d9c9,0xc9bda8,0xb6b9b2];
-for(let s=70,i=0;s<routeMeters;s+=138,i++){
- const t=s/routeMeters;if(t>.57&&t<.72)continue;
- const auto=t>.24&&t<.36,school=t>.12&&t<.23;
- building(-1,s,10+(i%3)*1.2,school?9:6.2+(i%4)*1.05,13,auto?0xb7a58f:colors[i%7],i);
- building(1,s-42,10+(i%2)*1.5,school?8:6.5+(i%3)*.8,13,colors[(i+2)%7],i+1);
-}
-scene.add(placeholderBuildings);
-
-// BSD CITY LAYER 1 — skyline komersial dan perkantoran.
-// Dibuat dengan InstancedMesh agar jumlah bangunan bertambah tanpa menambah draw call besar.
-// Bagian ini hanya mengubah lingkungan; sistem sepeda, animasi, kamera, dan kontrol tidak disentuh.
+// BSD CITY BUILDINGS — replace the old box-only buildings with textured architectural facades.
+// This section changes scenery only. Bike, rider animation, steering, camera and controls remain untouched.
 {
- const blockBodyMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.88});
- const blockGlassMat=new THREE.MeshStandardMaterial({color:0x315766,roughness:.24,metalness:.18});
- const blockCapMat=new THREE.MeshStandardMaterial({color:0x737d79,roughness:.82});
- const unitBox=new THREE.BoxGeometry(1,1,1);
- const bodyItems=[],glassItems=[],capItems=[];
- const blockPalette=[0xd4d2c8,0xc2cec9,0xd9c8b5,0xb8c8c9,0xe1ded4,0xc4c9c2,0xb8bcb7];
+ const facadeCanvases=[];
+ const facadeMaterials=[];
+ const palettes=[
+  {wall:"#d6d8d3",glass:"#183e50",frame:"#aeb9b8",accent:"#e2e6e0",ground:"#263e43"},
+  {wall:"#c9c2b4",glass:"#31515a",frame:"#eee6d7",accent:"#8c9a91",ground:"#314d49"},
+  {wall:"#bfcac7",glass:"#244a5a",frame:"#d9e0dc",accent:"#7caaa8",ground:"#263d42"}
+ ];
+ // Draw readable facade artwork: glass panes, mullions, floor slabs, shopfronts and architectural fins.
+ function makeFacadeTexture(style){
+  const c=document.createElement("canvas");c.width=768;c.height=1024;
+  const x=c.getContext("2d"),p=palettes[style];
+  x.fillStyle=p.wall;x.fillRect(0,0,c.width,c.height);
+  const floors=style===0?10:style===1?6:5,cols=style===0?7:style===1?5:4;
+  const top=style===0?46:58,groundY=850;
+  // Strong floor bands and side piers.
+  for(let f=0;f<=floors;f++){
+   const y=top+f*(groundY-top)/floors;
+   x.fillStyle=f%2?p.accent:p.frame;x.fillRect(0,y,768,13);
+   x.fillStyle="rgba(28,43,45,.16)";x.fillRect(0,y+13,768,5);
+  }
+  for(let col=0;col<=cols;col++){
+   const xx=col*768/cols;
+   x.fillStyle=p.frame;x.fillRect(xx,top,13,groundY-top);
+   x.fillStyle="rgba(255,255,255,.23)";x.fillRect(xx+13,top,4,groundY-top);
+  }
+  const cw=768/cols,fh=(groundY-top)/floors;
+  for(let f=0;f<floors;f++)for(let col=0;col<cols;col++){
+   const xx=col*cw+20,yy=top+f*fh+22,ww=cw-39,hh=fh-42;
+   const grad=x.createLinearGradient(xx,yy,xx+ww,yy+hh);
+   grad.addColorStop(0,style===0?"#426b7b":"#64858a");grad.addColorStop(.55,p.glass);grad.addColorStop(1,"#142e3b");
+   x.fillStyle=grad;x.fillRect(xx,yy,ww,hh);
+   x.fillStyle="rgba(230,245,242,.42)";x.fillRect(xx+7,yy+6,Math.max(5,ww*.12),hh-12);
+   x.fillStyle="rgba(13,30,37,.55)";x.fillRect(xx+ww*.53,yy,5,hh);
+   x.fillStyle=p.frame;x.fillRect(xx-5,yy-5,ww+10,5);x.fillRect(xx-5,yy+hh,ww+10,7);
+   if(style===1&&f%2===0){x.fillStyle="#526d65";x.fillRect(xx-8,yy+hh+8,ww+16,8);x.strokeStyle="#d2d7cf";x.lineWidth=3;x.strokeRect(xx-6,yy+hh+10,ww+12,20)}
+  }
+  // Ground-floor retail frontage, illuminated shop windows and broad canopy.
+  x.fillStyle=p.ground;x.fillRect(0,groundY,768,174);
+  for(let col=0;col<cols;col++){
+   const xx=col*cw+17,ww=cw-34;
+   x.fillStyle="#91b5b4";x.fillRect(xx,groundY+24,ww,104);
+   x.fillStyle="rgba(236,246,239,.5)";x.fillRect(xx+7,groundY+30,ww*.16,90);
+   x.fillStyle="#243d40";x.fillRect(xx+ww*.55,groundY+24,7,104);
+  }
+  x.fillStyle=style===2?"#bd8654":"#315c52";x.fillRect(0,groundY-13,768,24);
+  x.fillStyle="#f0eadc";x.font="bold 25px sans-serif";x.textAlign="center";
+  x.fillText(style===0?"BSD OFFICE":"BSD CITY  •  COMMERCIAL",384,groundY-27);
+  // Parapet, rooftop screen and subtle vertical architectural ribs.
+  x.fillStyle=p.frame;x.fillRect(0,0,768,35);
+  for(let i=0;i<=cols;i++){x.fillStyle="rgba(245,247,238,.48)";x.fillRect(i*cw-5,35,9,groundY-35)}
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());tex.needsUpdate=true;
+  return tex;
+ }
+ for(let style=0;style<3;style++){
+  const texture=makeFacadeTexture(style);facadeCanvases.push(texture);
+  facadeMaterials.push(new THREE.MeshStandardMaterial({map:texture,roughness:style===0?.38:.72,metalness:style===0?.16:.02,side:THREE.DoubleSide}));
+ }
+ const bodyMats=palettes.map((p,i)=>new THREE.MeshStandardMaterial({color:p.wall,roughness:.86}));
+ const roofMat=mat(0x69736f),podiumMat=mat(0x777f79),accentMats=[mat(0x315c52),mat(0x8b765f),mat(0x527b7a)];
+ const bodyGeo=new THREE.BoxGeometry(1,1,1),roofGeo=new THREE.BoxGeometry(1,1,1),podiumGeo=new THREE.BoxGeometry(1,1,1);
+ const facadeGeo=new THREE.PlaneGeometry(1,1);
+ const groups=Array.from({length:3},()=>({body:[],roof:[],podium:[],faces:[],accent:[]}));
  const dummy=new THREE.Object3D();
- const addItem=(list,p,h,scale,color)=>list.push({p,h,scale,color});
- // Ritme kawasan: ruko rendah, gedung kantor menengah, dan beberapa menara kaca.
- for(let s=110,i=0;s<routeMeters;s+=180,i++){
+ function push(list,pos,quat,scale,color){list.push({pos,quat,scale,color})}
+ // A staggered BSD-like streetscape: glass office towers, mid-rise offices and active retail blocks.
+ for(let s=58,i=0;s<routeMeters;s+=226,i++){
   for(const side of [-1,1]){
-   const kind=(i+(side===1?2:0))%8;
-   const h=kind===0?22:kind===3?16:kind===6?12:8.5+(kind%3)*1.2;
-   const w=kind===0?19:kind===3?16:13+(i%3)*1.4;
-   const d=kind===0?17:12+(i%4)*1.2;
-   const p=routeSide(s+(side===1?48:0),side,20.5+(i%3)*2.5);
-   const yaw=routeHeading(s+(side===1?48:0));
-   const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),yaw);
-   const tint=new THREE.Color(blockPalette[(i+(side===1?3:0))%blockPalette.length]);
-   addItem(bodyItems,new THREE.Vector3(p.x,h/2,p.z),q,new THREE.Vector3(w,h,d),tint);
-   addItem(capItems,new THREE.Vector3(p.x,h+.22,p.z),q,new THREE.Vector3(w+.65,.44,d+.65),new THREE.Color(0x737d79));
-   const floors=Math.max(1,Math.floor((h-2)/2.8));
-   for(let floor=0;floor<floors;floor++){
-    const wp=new THREE.Vector3(p.x,p.y+1.45+floor*2.8,p.z);
-    const localFace=new THREE.Vector3(side*(w/2+.065),0,0).applyQuaternion(q);
-    wp.add(localFace);
-    addItem(glassItems,wp,q,new THREE.Vector3(.12,1.72,d*.72),new THREE.Color(0xffffff));
+   const style=(i+(side===1?1:0))%3;
+   const h=style===0?25+(i%3)*3:style===1?15+(i%3)*2:10+(i%2)*1.5;
+   const w=style===0?20:style===1?17:19;
+   const d=style===0?21:style===1?18:16;
+   const at=s+(side===1?106:0),p=routeSide(at,side,13.2+(i%2)*1.2);
+   const yaw=routeHeading(at),q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),yaw);
+   const bucket=groups[style],bodyColor=new THREE.Color(palettes[style].wall);
+   push(bucket.body,new THREE.Vector3(p.x,h/2,p.z),q,new THREE.Vector3(w,h,d),bodyColor);
+   push(bucket.podium,new THREE.Vector3(p.x,1.35,p.z),q,new THREE.Vector3(w+1.5,2.7,d+1.5),new THREE.Color(style===2?0x4b5550:0x737b76));
+   push(bucket.roof,new THREE.Vector3(p.x,h+.28,p.z),q,new THREE.Vector3(w+.7,.56,d+.7),new THREE.Color(0x727b77));
+   // Textured front and rear facades face the cyclist from either side of the road.
+   for(const faceSide of [-1,1]){
+    const normal=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),faceSide*Math.PI/2);
+    const fq=q.clone().multiply(normal);
+    const fp=new THREE.Vector3(p.x,h/2,p.z).add(new THREE.Vector3(faceSide*(w/2+.035),0,0).applyQuaternion(q));
+    push(bucket.faces,fp,fq,new THREE.Vector3(d,h,1),new THREE.Color(0xffffff));
    }
-   // Kanopi tipis pada bangunan komersial di lantai dasar.
-   if(kind>=4){
-    const cp=new THREE.Vector3(p.x,2.45,p.z).add(new THREE.Vector3(side*(w/2+.48),0,0).applyQuaternion(q));
-    addItem(capItems,cp,q,new THREE.Vector3(.95,.16,d*.82),new THREE.Color(0x315c52));
+   // Distinctive side fins and roof crown make silhouettes unlike plain boxes.
+   if(style===0){
+    for(const finX of [-1,1])for(const finZ of [-1,1]){
+     const fp=new THREE.Vector3(p.x+finX*(w/2+.12),h/2,p.z+finZ*(d/2+.12)).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+     push(bucket.accent,fp,q,new THREE.Vector3(.28,h+.15,.34),new THREE.Color(0x9aa9a6));
+    }
+   }else{
+    push(bucket.accent,new THREE.Vector3(p.x,h+1.0,p.z),q,new THREE.Vector3(w*.72,1.5,.55),new THREE.Color(style===1?0x54736f:0xb98558));
    }
   }
  }
- const makeInstances=(items,geometry,material)=>{
+ function makeBatch(items,geometry,material){
+  if(!items.length)return;
   const mesh=new THREE.InstancedMesh(geometry,material,items.length);
-  mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-  items.forEach((it,i)=>{
-   dummy.position.copy(it.p);dummy.quaternion.copy(it.h);dummy.scale.copy(it.scale);dummy.updateMatrix();
-   mesh.setMatrixAt(i,dummy.matrix);
-   if(it.color)mesh.setColorAt(i,it.color);
-  });
-  mesh.instanceMatrix.needsUpdate=true;
-  if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
-  mesh.frustumCulled=false;
-  scene.add(mesh);
-  return mesh;
- };
- makeInstances(bodyItems,unitBox,blockBodyMat);
- makeInstances(glassItems,unitBox,blockGlassMat);
- makeInstances(capItems,unitBox,blockCapMat);
+  items.forEach((it,n)=>{dummy.position.copy(it.pos);dummy.quaternion.copy(it.quat);dummy.scale.copy(it.scale);dummy.updateMatrix();mesh.setMatrixAt(n,dummy.matrix);if(it.color)mesh.setColorAt(n,it.color)});
+  mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+  mesh.frustumCulled=false;scene.add(mesh);
+ }
+ groups.forEach((g,style)=>{
+  makeBatch(g.body,bodyGeo,bodyMats[style]);
+  makeBatch(g.podium,podiumGeo,podiumMat);
+  makeBatch(g.roof,roofGeo,roofMat);
+  makeBatch(g.faces,facadeGeo,facadeMaterials[style]);
+  makeBatch(g.accent,bodyGeo,accentMats[style]);
+ });
 }
 // Denser layered greenery: varied tree silhouettes plus low shrubs along both sidewalks.
 const treeBark=mat(0x604735), foliageMats=[mat(0x365f43),mat(0x477451),mat(0x56845a),mat(0x668d5b),mat(0x789765)];
