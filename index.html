@@ -292,7 +292,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   const hipBike=[leg.side*.11,1.35,-.13];
   const foot=[pedalBike[0]-hipBike[0],pedalBike[1]-hipBike[1],pedalBike[2]-hipBike[2]];
   // Knee bends forward toward the handlebar, with a small phase-dependent adjustment.
-  const knee=[leg.side*.025,-.24+.06*Math.cos(phase),.24+.07*Math.sin(phase)];
+  const knee=[leg.side*.025,foot[1]*.52,foot[2]*.52+.18];
   setBone(leg.upper,[0,0,0],knee);setBone(leg.lower,knee,foot);
   leg.shoe.position.set(foot[0],foot[1]-.015,foot[2]+.045);
   leg.shoe.rotation.x=phase;
