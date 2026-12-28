@@ -161,9 +161,11 @@ async function loadOpenStreetMapBuildings(){
   // Sample the actual road centerline. Footprints too close to it are rejected
   // so mapped buildings cannot be extruded over the asphalt or sidewalks.
   const roadSamples=[];
-  for(let s=0;s<routeMeters;s+=12){const p=routePoint(s);roadSamples.push([p.x,p.z])}
+  for(let s=0;s<routeMeters;s+=32){const p=routePoint(s);roadSamples.push([p.x,p.z])}
+  let inspected=0;
   for(const way of data.elements||[]){
-   if(count>=260)break;
+   if(count>=220||inspected>=2200)break;
+   inspected++;
    const pts=way.geometry;if(!pts||pts.length<4)continue;
    const points=pts.map(p=>geo(p.lat,p.lon));
    if(points.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.z)))continue;
@@ -195,7 +197,7 @@ async function loadOpenStreetMapBuildings(){
  }catch(error){console.warn("OSM building footprints unavailable; keeping fallback scenery.",error)}
 }
 loadOpenStreetMapBuildings();
-function tree(side,s,size=1){const g=new THREE.Group(),tr=new THREE.Mesh(new THREE.CylinderGeometry(.16*size,.25*size,2.3*size,7),trunk);tr.position.y=1.15*size;g.add(tr);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.25*size,1),leaves);crown.position.y=2.8*size;g.add(crown);const p=routeSide(s,side,9);g.position.set(p.x,0,p.z);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g)}
+function tree(side,s,size=1){const g=new THREE.Group(),tr=new THREE.Mesh(new THREE.CylinderGeometry(.16*size,.25*size,2.3*size,7),trunk);tr.position.y=1.15*size;g.add(tr);const crown=new THREE.Mesh(new THREE.ConeGeometry(1.05*size,2.35*size,7,2),leaves);crown.position.y=3.0*size;crown.rotation.y=.25;g.add(crown);const p=routeSide(s,side,9);g.position.set(p.x,0,p.z);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g)}
 for(let s=20;s<routeMeters;s+=78){tree(-1,s,.9);tree(1,s+5,1)}
 // Open-air landscaped landmark zone near The Breeze.
 const breeze=routePoint(routeMeters*.64),lake=new THREE.Mesh(new THREE.CircleGeometry(35,48),new THREE.MeshStandardMaterial({color:0x397f87,roughness:.25}));lake.rotation.x=-Math.PI/2;lake.scale.set(1.35,.72,1);lake.position.set(breeze.x+28,.02,breeze.z+8);scene.add(lake);
