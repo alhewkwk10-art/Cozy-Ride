@@ -82,7 +82,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
 document.getElementById('startRide').addEventListener('click',()=>{document.getElementById('routeMenu').style.display='none';});
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9bc9d7);
-scene.fog = new THREE.Fog(0x9bc9d7, 45, 175);
+scene.fog = new THREE.Fog(0x9bc9d7, 38, 145);
 const camera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, .1, 400);
 const isMobile=matchMedia('(max-width: 800px)').matches;
 const renderer = new THREE.WebGLRenderer({antialias:!isMobile,powerPreference:'high-performance',stencil:false,depth:true});
@@ -209,7 +209,7 @@ makeRibbon(.13,.055,line,0,700);
  const importedBuildingSpots=[];
  function push(list,pos,quat,scale,color){list.push({pos,quat,scale,color})}
  // A staggered BSD-like streetscape: glass office towers, mid-rise offices and active retail blocks.
- for(let s=26,i=0;s<routeMeters;s+=210,i++){
+ for(let s=26,i=0;s<routeMeters;s+=145,i++){
   for(const side of [-1,1]){
    const style=(i+(side===1?1:0))%3;
    const h=style===0?25+(i%3)*3:style===1?15+(i%3)*2:10+(i%2)*1.5;
@@ -337,9 +337,9 @@ function addInstancedChunk(list,geometry,material){
  list.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));
  mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.frustumCulled=true;scene.add(mesh);
 }
-for(let s=18,i=0;s<routeMeters;s+=180,i++){
+for(let s=18,i=0;s<routeMeters;s+=118,i++){
  tree(i%2?-1:1,s,.78+(i%4)*.1,i);
- if(i%3===0)tree(i%2?1:-1,s+58,.68+(i%3)*.09,i+1);
+ if(i%2===0)tree(i%2?1:-1,s+54,.68+(i%3)*.09,i+1);
 }
 treeChunks.forEach(chunk=>{
  addInstancedChunk(chunk.trunks,treeTrunkGeo,treeBark);
@@ -352,7 +352,7 @@ function shrub(side,s){
  for(let i=0;i<3;i++){const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(.48+(i%2)*.12,0),shrubMats[i]);bush.position.set((i-1)*.42,.48+(i%2)*.08,0);bush.scale.set(1.25,.75,1);g.add(bush)}
  const p=routeSide(s,side,7.3);g.position.set(p.x,0,p.z);scene.add(g);
 }
-for(let s=18,i=0;s<routeMeters;s+=720,i++){shrub(-1,s+24);shrub(1,s+68)}
+for(let s=18,i=0;s<routeMeters;s+=520,i++){shrub(-1,s+24);shrub(1,s+68)}
 // Modern park-style lamps with tapered posts, outreach arms and broad LED heads.
 const lampMetal=mat(0x35423f,.42), lampHousing=mat(0x263431,.38), lampLens=new THREE.MeshStandardMaterial({color:0xfff0c9,emissive:0x55452a});
 function streetLamp(side,s){
