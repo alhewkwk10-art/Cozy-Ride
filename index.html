@@ -115,11 +115,8 @@ const fallbackAnchors=[
  [-6.30022,106.65117],[-6.2960,106.6530],[-6.2900,106.6580],
  [-6.2860,106.6620],[-6.28493,106.66528]
 ].map(p=>geo(p[0],p[1]));
-if(routeCoordinates&&routeCoordinates.length>2){
- const first=routeCoordinates[0],last=routeCoordinates[routeCoordinates.length-1];
- if(Math.hypot(first[0]-last[0],first[1]-last[1])<0.0005)routeCoordinates.pop();
-}
-const anchors=routeCoordinates?routeCoordinates.map(p=>geo(p[1],p[0])):fallbackAnchors;
+// Gunakan titik rute offline yang didefinisikan di atas. Tidak ada variabel rute eksternal.
+const anchors=fallbackAnchors;
 const routeCurve=new THREE.CatmullRomCurve3(anchors,true,"catmullrom",.08);
 const routeScale=routeMeters/routeCurve.getLength();
 function routePoint(s){const p=routeCurve.getPointAt((((s%routeMeters)+routeMeters)%routeMeters)/routeMeters);return new THREE.Vector3(p.x*routeScale,0,p.z*routeScale)}
