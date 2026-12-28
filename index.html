@@ -74,6 +74,7 @@
 </div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 
 document.getElementById('startRide').addEventListener('click',()=>{document.getElementById('routeMenu').style.display='none';});
 const scene = new THREE.Scene();
@@ -200,6 +201,8 @@ makeRibbon(.13,.055,line,0,700);
  const facadeGeo=new THREE.PlaneGeometry(1,1);
  const groups=Array.from({length:3},()=>({body:[],roof:[],podium:[],faces:[],accent:[],detail:[]}));
  const dummy=new THREE.Object3D();
+ const fallbackByStyle=Array.from({length:3},()=>[]);
+ const importedBuildingSpots=[];
  function push(list,pos,quat,scale,color){list.push({pos,quat,scale,color})}
  // A staggered BSD-like streetscape: glass office towers, mid-rise offices and active retail blocks.
  for(let s=58,i=0;s<routeMeters;s+=226,i++){
@@ -211,6 +214,7 @@ makeRibbon(.13,.055,line,0,700);
    const at=s+(side===1?106:0),p=routeSide(at,side,13.2+(i%2)*1.2);
    const yaw=routeHeading(at),q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),yaw);
    const bucket=groups[style],bodyColor=new THREE.Color(palettes[style].wall);
+   if(style===0)importedBuildingSpots.push({x:p.x,z:p.z,yaw,h});
    push(bucket.body,new THREE.Vector3(p.x,h/2,p.z),q,new THREE.Vector3(w,h,d),bodyColor);
    push(bucket.podium,new THREE.Vector3(p.x,1.35,p.z),q,new THREE.Vector3(w+1.5,2.7,d+1.5),new THREE.Color(style===2?0x4b5550:0x737b76));
    push(bucket.roof,new THREE.Vector3(p.x,h+.28,p.z),q,new THREE.Vector3(w+.7,.56,d+.7),new THREE.Color(0x727b77));
@@ -256,7 +260,7 @@ makeRibbon(.13,.055,line,0,700);
   const mesh=new THREE.InstancedMesh(geometry,material,items.length);
   items.forEach((it,n)=>{dummy.position.copy(it.pos);dummy.quaternion.copy(it.quat);dummy.scale.copy(it.scale);dummy.updateMatrix();mesh.setMatrixAt(n,dummy.matrix);if(it.color)mesh.setColorAt(n,it.color)});
   mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
-  mesh.frustumCulled=false;scene.add(mesh);
+  mesh.frustumCulled=false;scene.add(mesh);return mesh;
  }
  groups.forEach((g,style)=>{
   // Put the facade texture directly on every vertical face of the building box.
@@ -266,12 +270,28 @@ makeRibbon(.13,.055,line,0,700);
    roofMat,podiumMat,
    facadeMaterials[style],facadeMaterials[style]
   ];
-  makeBatch(g.body,bodyGeo,texturedBuildingMats);
-  makeBatch(g.podium,podiumGeo,podiumMat);
-  makeBatch(g.roof,roofGeo,roofMat);
-  makeBatch(g.accent,bodyGeo,accentMats[style]);
-  makeBatch(g.detail,bodyGeo,mat(style===2?0xc18b55:0xb9c3bd));
+  fallbackByStyle[style].push(makeBatch(g.body,bodyGeo,texturedBuildingMats));
+  fallbackByStyle[style].push(makeBatch(g.podium,podiumGeo,podiumMat));
+  fallbackByStyle[style].push(makeBatch(g.roof,roofGeo,roofMat));
+  fallbackByStyle[style].push(makeBatch(g.accent,bodyGeo,accentMats[style]));
+  fallbackByStyle[style].push(makeBatch(g.detail,bodyGeo,mat(style===2?0xc18b55:0xb9c3bd)));
  });
+ // Replace a selection of tall placeholder towers with the downloaded Sketchfab GLB.
+ // Mid-rise offices and retail blocks remain as varied surrounding architecture.
+ const officeLoader=new GLTFLoader();
+ officeLoader.load('./modern_office_building.glb',gltf=>{
+  const source=gltf.scene;source.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(source),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  if(!Number.isFinite(size.y)||size.y<0.01){console.warn('GLB gedung memiliki ukuran tidak valid.');return;}
+  const scale=25/size.y;
+  importedBuildingSpots.filter((spot,i)=>i%3===0).forEach(spot=>{
+   const model=source.clone(true);
+   model.traverse(obj=>{if(obj.isMesh){obj.castShadow=false;obj.receiveShadow=false;obj.frustumCulled=false;}});
+   model.scale.setScalar(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+   const holder=new THREE.Group();holder.position.set(spot.x,0,spot.z);holder.rotation.y=spot.yaw;holder.add(model);scene.add(holder);
+  });
+  fallbackByStyle[0].forEach(mesh=>{if(mesh)mesh.visible=false;});
+ },undefined,error=>console.warn('Cozy Ride: GLB gagal dimuat; gedung prosedural tetap digunakan.',error));
 }
 // Denser layered greenery: varied tree silhouettes plus low shrubs along both sidewalks.
 const treeBark=mat(0x604735), foliageMats=[mat(0x365f43),mat(0x477451),mat(0x56845a),mat(0x668d5b),mat(0x789765)];
