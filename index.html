@@ -219,7 +219,7 @@ const frontReflector=new THREE.Mesh(new THREE.BoxGeometry(.10,.07,.04),reflector
 frontReflector.position.set(0,1.36,.70);bike.add(frontReflector);
 const rearLight=new THREE.Mesh(new THREE.BoxGeometry(.10,.07,.05),new THREE.MeshStandardMaterial({color:0xe84b42,emissive:0x66100b}));
 rearLight.position.set(0,1.24,-.55);bike.add(rearLight);
-let bikeProgress=0,laneOffset=0;const startPoint=routePoint(0);bike.position.set(startPoint.x,0,startPoint.z);
+let bikeProgress=0,laneOffset=0;const startPoint=routePoint(0);bike.position.set(startPoint.x,0,startPoint.z);heading=routeHeading(0);
 const keys={go:false,brake:false,reverse:false,left:false,right:false};let velocity=0,heading=0,ridePhase=0,riderLean=0;const clock=new THREE.Clock();
 document.querySelectorAll('.ctrl').forEach(btn=>{const k=btn.dataset.key;const on=e=>{e.preventDefault();keys[k]=true;btn.classList.add('down')},off=e=>{e.preventDefault();keys[k]=false;btn.classList.remove('down')};btn.addEventListener('pointerdown',on);btn.addEventListener('pointerup',off);btn.addEventListener('pointerleave',off);btn.addEventListener('pointercancel',off)});
 addEventListener('keydown',e=>{if(['ArrowUp','w','W'].includes(e.key))keys.go=true;if(['ArrowDown','s','S',' '].includes(e.key))keys.brake=true;if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;if(['ArrowRight','d','D'].includes(e.key))keys.right=true;if(['x','X','Shift'].includes(e.key))keys.reverse=true});
@@ -242,19 +242,20 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  if(keys.brake)velocity=Math.abs(velocity)<.15?0:velocity-Math.sign(velocity)*10*dt;
  if(keys.reverse)velocity=Math.max(-3.5,velocity-5.5*dt);
  const steer=(keys.left?1:0)-(keys.right?1:0);
-  if(Math.abs(velocity)>.01)bikeProgress=(bikeProgress+velocity*dt+routeMeters)%routeMeters;
-  const routePos=routePoint(bikeProgress),pathHeading=routeHeading(bikeProgress);
-  // Steering is now accumulated across frames, so the bicycle visibly changes lane and heading.
-  laneOffset=THREE.MathUtils.clamp(laneOffset+steer*Math.max(Math.abs(velocity),1)*dt*.58,-4.2,4.2);
-  heading=pathHeading+steer*.34+laneOffset*.045;
- steeringPivot.rotation.y=steer*.62;
- const targetLean=steer*(Math.min(Math.abs(velocity)/5,1)*.34);
+  // Real steering: rotate the bicycle's travel heading, then advance its world position.
+  // Previously the bike was snapped back onto the route curve every frame, cancelling turns.
+  const turnRate=1.8*Math.min(Math.abs(velocity)/3,1);
+  if(Math.abs(velocity)>.05) heading-=steer*turnRate*dt*Math.sign(velocity);
+  if(Math.abs(velocity)>.01){
+    bike.position.x+=Math.sin(heading)*velocity*dt;
+    bike.position.z+=Math.cos(heading)*velocity*dt;
+  }
+ steeringPivot.rotation.y=-steer*.62;
+ const targetLean=-steer*(Math.min(Math.abs(velocity)/5,1)*.34);
  riderLean+=(targetLean-riderLean)*Math.min(1,dt*5);
  torso.rotation.z=riderLean;headMesh.rotation.z=riderLean*.55;helmet.rotation.z=riderLean*.55;
  bike.rotation.y=heading;
  bike.rotation.z=-riderLean; // The complete bicycle frame and wheels bank into the turn.
-  const bikeSide=routeSide(bikeProgress,Math.sign(laneOffset)||1,Math.abs(laneOffset));
-  bike.position.set(bikeSide.x,0,bikeSide.z);
   trafficCars.forEach(car=>{
    car.progress=(car.progress+car.direction*car.speed*dt+routeMeters)%routeMeters;
    const cp=routePoint(car.progress),a=routeHeading(car.progress),sx=Math.cos(a),sz=-Math.sin(a);
