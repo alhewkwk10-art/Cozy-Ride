@@ -157,10 +157,12 @@ function makeTrafficCar(z,lane,direction,color,type=0){
  car.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  scene.add(car);trafficCars.push({mesh:car,z,lane,direction,speed:direction===1?5.2+Math.random()*2.4:4.8+Math.random()*2.2});
 }
-for(let i=0;i<12;i++){
+// Dense two-way traffic: cars are distributed along the full playable route.
+for(let i=0;i<36;i++){
  const direction=i%2===0?1:-1;
- const z=-100+i*330;
- makeTrafficCar(z,direction===1?-2.45:2.45,direction,carPaint[i%carPaint.length],i%4===0?1:0);
+ const z=-180+i*118;
+ const lane=direction===1?-2.45:2.45;
+ makeTrafficCar(z,lane,direction,carPaint[(i*5+i%3)%carPaint.length],i%3===0?1:0);
 }
 // Gravel bicycle, built from tubular frame parts and detailed wheels.
 const bike=new THREE.Group();scene.add(bike);
