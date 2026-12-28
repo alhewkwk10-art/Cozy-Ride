@@ -240,10 +240,16 @@ makeRibbon(.13,.055,line,0,700);
   mesh.frustumCulled=false;scene.add(mesh);
  }
  groups.forEach((g,style)=>{
-  makeBatch(g.body,bodyGeo,bodyMats[style]);
+  // Put the facade texture directly on every vertical face of the building box.
+  // This is more reliable and visible from the cyclist camera than thin overlay planes.
+  const texturedBuildingMats=[
+   facadeMaterials[style],facadeMaterials[style],
+   roofMat,podiumMat,
+   facadeMaterials[style],facadeMaterials[style]
+  ];
+  makeBatch(g.body,bodyGeo,texturedBuildingMats);
   makeBatch(g.podium,podiumGeo,podiumMat);
   makeBatch(g.roof,roofGeo,roofMat);
-  makeBatch(g.faces,facadeGeo,facadeMaterials[style]);
   makeBatch(g.accent,bodyGeo,accentMats[style]);
  });
 }
