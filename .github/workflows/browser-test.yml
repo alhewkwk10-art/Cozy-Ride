@@ -52,7 +52,16 @@ jobs:
             try {
               const response = await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded', timeout: 30000 });
               if (!response || !response.ok()) throw new Error('Halaman gagal dimuat');
-              await page.waitForSelector('canvas', { timeout: 30000 });
+              try {
+            await page.waitForSelector('canvas', { timeout: 30000 });
+          } catch (error) {
+            const diagnostics = await page.evaluate(() => ({
+              scripts: [...document.scripts].map(s => ({ type: s.type, src: s.src || null })),
+              bodyText: document.body.innerText.slice(0, 1200),
+              canvasCount: document.querySelectorAll('canvas').length
+            }));
+            throw new Error('Canvas 3D tidak dibuat. Diagnostics: ' + JSON.stringify(diagnostics) + '\nBrowser errors:\n' + errors.join('\n') + '\n' + error.message);
+          }
               await page.waitForTimeout(5000);
               const canvas = await page.locator('canvas').first();
               const canvasInfo = await canvas.evaluate(el => ({
