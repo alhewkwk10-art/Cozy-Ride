@@ -156,10 +156,24 @@ async function loadOpenStreetMapBuildings(){
   if(!response.ok)throw new Error("OpenStreetMap server unavailable");
   const data=await response.json(),group=new THREE.Group();let count=0;
   const facadeColors=[0xc9c2b5,0xb9c6c4,0xd4c8b7,0xb5b9b3,0xd9d2c4,0xaebbb9,0xc7b7a7];
+  // Sample the actual road centerline. Footprints too close to it are rejected
+  // so mapped buildings cannot be extruded over the asphalt or sidewalks.
+  const roadSamples=[];
+  for(let s=0;s<routeMeters;s+=18){const p=routePoint(s);roadSamples.push([p.x,p.z])}
   for(const way of data.elements||[]){
    const pts=way.geometry;if(!pts||pts.length<4)continue;
    const points=pts.map(p=>geo(p.lat,p.lon));
    if(points.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.z)))continue;
+   let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity,cx=0,cz=0;
+   for(const p of points){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minZ=Math.min(minZ,p.z);maxZ=Math.max(maxZ,p.z);cx+=p.x;cz+=p.z}
+   cx/=points.length;cz/=points.length;
+   const width=maxX-minX,depth=maxZ-minZ;
+   // Ignore malformed giant outlines and tiny fragments.
+   if(width<1.8||depth<1.8||width>90||depth>90)continue;
+   let nearestRoad=Infinity;
+   for(const rp of roadSamples){const d=Math.hypot(cx-rp[0],cz-rp[1]);if(d<nearestRoad)nearestRoad=d}
+   // Keep only buildings beside the route, never buildings in the road corridor.
+   if(nearestRoad<15||nearestRoad>115)continue;
    const shape=new THREE.Shape();shape.moveTo(points[0].x*routeScale,-points[0].z*routeScale);
    for(let i=1;i<points.length;i++)shape.lineTo(points[i].x*routeScale,-points[i].z*routeScale);
    shape.closePath();
@@ -172,8 +186,8 @@ async function loadOpenStreetMapBuildings(){
    const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color,roughness:.88}));
    mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);count++;
   }
-  if(count>12){scene.add(group);placeholderBuildings.visible=false;console.info("OpenStreetMap building footprints loaded:",count)}
-  else console.warn("Not enough mapped building footprints; keeping fallback scenery.");
+  if(count>12){scene.add(group);placeholderBuildings.visible=false;console.info("Filtered OpenStreetMap buildings loaded:",count)}
+  else console.warn("Too few safe OSM building footprints; keeping fallback scenery.");
  }catch(error){console.warn("OSM building footprints unavailable; keeping fallback scenery.",error)}
 }
 loadOpenStreetMapBuildings();
