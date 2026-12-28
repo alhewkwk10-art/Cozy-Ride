@@ -29,7 +29,11 @@
 .cluster{display:flex;gap:10px;align-items:end;pointer-events:auto}
 .ctrl{width:64px;height:64px;border:1px solid #ffffff88;border-radius:50%;background:#17352c88;color:white;font-size:23px;font-weight:800;touch-action:none;user-select:none;box-shadow:0 4px 14px #10251d44}
 .ctrl.long{width:72px;height:72px;background:#e7a94cdd;color:#24352c}.ctrl:active,.ctrl.down{background:#f3d28c;color:#24352c}
-#cameraTools{position:fixed;right:14px;top:112px;display:flex;gap:7px;pointer-events:auto;z-index:5}\n.camBtn{width:38px;height:38px;border:1px solid #ffffff99;border-radius:13px;background:#17352caa;color:white;font-size:19px;font-weight:800;box-shadow:0 3px 10px #10251d44;touch-action:manipulation}\n.camBtn:active{background:#e7a94c;color:#24352c}\n#cameraHint{position:fixed;right:14px;top:155px;padding:5px 8px;border-radius:10px;background:#17352c88;color:white;font-size:9px;text-shadow:0 1px 3px #17352c;pointer-events:none}\n#footer{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:10px;opacity:.8;white-space:nowrap}
+#cameraTools{position:fixed;right:14px;top:112px;display:flex;gap:7px;pointer-events:auto;z-index:5}
+.camBtn{width:38px;height:38px;border:1px solid #ffffff99;border-radius:13px;background:#17352caa;color:white;font-size:19px;font-weight:800;box-shadow:0 3px 10px #10251d44;touch-action:manipulation}
+.camBtn:active{background:#e7a94c;color:#24352c}
+#cameraHint{position:fixed;right:14px;top:155px;padding:5px 8px;border-radius:10px;background:#17352c88;color:white;font-size:9px;text-shadow:0 1px 3px #17352c;pointer-events:none}
+#footer{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:10px;opacity:.8;white-space:nowrap}
 @media(min-width:800px){#controls{opacity:.8}.ctrl{width:58px;height:58px}}
 </style>
 </head>
@@ -63,7 +67,8 @@
  <div id="hint">WASD / tombol layar untuk bersepeda</div>
  <div id="footer">FREE RIDE • SIANG CERAH • DATA JALAN & BANGUNAN © OPENSTREETMAP</div>
 </div>
-<div id="cameraTools"><button class="camBtn" id="camOut" aria-label="Zoom out">−</button><button class="camBtn" id="camReset" aria-label="Reset camera">⟳</button><button class="camBtn" id="camIn" aria-label="Zoom in">+</button></div><div id="cameraHint">GESER LAYAR • ATUR KAMERA</div>\n<div id="controls">
+<div id="cameraTools"><button class="camBtn" id="camOut" aria-label="Zoom out">−</button><button class="camBtn" id="camReset" aria-label="Reset camera">⟳</button><button class="camBtn" id="camIn" aria-label="Zoom in">+</button></div><div id="cameraHint">GESER LAYAR • ATUR KAMERA</div>
+<div id="controls">
  <div class="cluster"><button class="ctrl" data-key="left">‹</button><button class="ctrl" data-key="right">›</button></div>
  <div class="cluster"><button class="ctrl" data-key="brake">−</button><button class="ctrl" data-key="reverse">▼</button><button class="ctrl long" data-key="go">▲</button></div>
 </div>
@@ -116,6 +121,10 @@ const fallbackAnchors=[
  [-6.30022,106.65117],[-6.2960,106.6530],[-6.2900,106.6580],
  [-6.2860,106.6620],[-6.28493,106.66528]
 ].map(p=>geo(p[0],p[1]));
+if(routeCoordinates&&routeCoordinates.length>2){
+ const first=routeCoordinates[0],last=routeCoordinates[routeCoordinates.length-1];
+ if(Math.hypot(first[0]-last[0],first[1]-last[1])<0.0005)routeCoordinates.pop();
+}
 const anchors=routeCoordinates?routeCoordinates.map(p=>geo(p[1],p[0])):fallbackAnchors;
 const routeCurve=new THREE.CatmullRomCurve3(anchors,true,"catmullrom",.08);
 const routeScale=routeMeters/routeCurve.getLength();
