@@ -190,6 +190,64 @@ for(let s=70,i=0;s<routeMeters;s+=138,i++){
  building(1,s-42,10+(i%2)*1.5,school?8:6.5+(i%3)*.8,13,colors[(i+2)%7],i+1);
 }
 scene.add(placeholderBuildings);
+
+// BSD CITY LAYER 1 — skyline komersial dan perkantoran.
+// Dibuat dengan InstancedMesh agar jumlah bangunan bertambah tanpa menambah draw call besar.
+// Bagian ini hanya mengubah lingkungan; sistem sepeda, animasi, kamera, dan kontrol tidak disentuh.
+{
+ const blockBodyMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.88});
+ const blockGlassMat=new THREE.MeshStandardMaterial({color:0x315766,roughness:.24,metalness:.18});
+ const blockCapMat=new THREE.MeshStandardMaterial({color:0x737d79,roughness:.82});
+ const unitBox=new THREE.BoxGeometry(1,1,1);
+ const bodyItems=[],glassItems=[],capItems=[];
+ const blockPalette=[0xd4d2c8,0xc2cec9,0xd9c8b5,0xb8c8c9,0xe1ded4,0xc4c9c2,0xb8bcb7];
+ const dummy=new THREE.Object3D();
+ const addItem=(list,p,h,scale,color)=>list.push({p,h,scale,color});
+ // Ritme kawasan: ruko rendah, gedung kantor menengah, dan beberapa menara kaca.
+ for(let s=110,i=0;s<routeMeters;s+=180,i++){
+  for(const side of [-1,1]){
+   const kind=(i+(side===1?2:0))%8;
+   const h=kind===0?22:kind===3?16:kind===6?12:8.5+(kind%3)*1.2;
+   const w=kind===0?19:kind===3?16:13+(i%3)*1.4;
+   const d=kind===0?17:12+(i%4)*1.2;
+   const p=routeSide(s+(side===1?48:0),side,27+(i%3)*2.5);
+   const yaw=routeHeading(s+(side===1?48:0));
+   const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),yaw);
+   const tint=new THREE.Color(blockPalette[(i+(side===1?3:0))%blockPalette.length]);
+   addItem(bodyItems,new THREE.Vector3(p.x,h/2,p.z),q,new THREE.Vector3(w,h,d),tint);
+   addItem(capItems,new THREE.Vector3(p.x,h+.22,p.z),q,new THREE.Vector3(w+.65,.44,d+.65),new THREE.Color(0x737d79));
+   const floors=Math.max(1,Math.floor((h-2)/2.8));
+   for(let floor=0;floor<floors;floor++){
+    const wp=new THREE.Vector3(p.x,p.y+1.45+floor*2.8,p.z);
+    const localFace=new THREE.Vector3(side*(w/2+.065),0,0).applyQuaternion(q);
+    wp.add(localFace);
+    addItem(glassItems,wp,q,new THREE.Vector3(.12,1.72,d*.72),new THREE.Color(0xffffff));
+   }
+   // Kanopi tipis pada bangunan komersial di lantai dasar.
+   if(kind>=4){
+    const cp=new THREE.Vector3(p.x,2.45,p.z).add(new THREE.Vector3(side*(w/2+.48),0,0).applyQuaternion(q));
+    addItem(capItems,cp,q,new THREE.Vector3(.95,.16,d*.82),new THREE.Color(0x315c52));
+   }
+  }
+ }
+ const makeInstances=(items,geometry,material)=>{
+  const mesh=new THREE.InstancedMesh(geometry,material,items.length);
+  mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+  items.forEach((it,i)=>{
+   dummy.position.copy(it.p);dummy.quaternion.copy(it.h);dummy.scale.copy(it.scale);dummy.updateMatrix();
+   mesh.setMatrixAt(i,dummy.matrix);
+   if(it.color)mesh.setColorAt(i,it.color);
+  });
+  mesh.instanceMatrix.needsUpdate=true;
+  if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+  mesh.frustumCulled=false;
+  scene.add(mesh);
+  return mesh;
+ };
+ makeInstances(bodyItems,unitBox,blockBodyMat);
+ makeInstances(glassItems,unitBox,blockGlassMat);
+ makeInstances(capItems,unitBox,blockCapMat);
+}
 // Denser layered greenery: varied tree silhouettes plus low shrubs along both sidewalks.
 const treeBark=mat(0x604735), foliageMats=[mat(0x365f43),mat(0x477451),mat(0x56845a),mat(0x668d5b),mat(0x789765)];
 function tree(side,s,size=1,variant=0){
