@@ -304,7 +304,7 @@ makeRibbon(.13,.055,line,0,700);
   };
   const variants={};
   Object.keys(selected).forEach(style=>{
-   variants[style]=selected[style].map(name=>source.children.find(child=>child.name===name)).filter(Boolean).map(root=>{
+   variants[style]=selected[style].map(name=>source.getObjectByName(name)).filter(Boolean).map(root=>{
     const bounds=new THREE.Box3().setFromObject(root);
     const size=bounds.getSize(new THREE.Vector3());
     const center=bounds.getCenter(new THREE.Vector3());
