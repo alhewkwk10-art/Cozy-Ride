@@ -92,6 +92,7 @@ const sun=new THREE.DirectionalLight(0xfff1d4,2.3);sun.position.set(-25,45,-10);
 
 const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
 const grass=mat(0x78966b), edge=mat(0xb9b7ad), line=mat(0xe9e4d5), trunk=mat(0x69513b), leaves=mat(0x477451), glass=mat(0x8daeb1), concrete=mat(0xc5c2b8);
+line.side=THREE.DoubleSide;edge.side=THREE.DoubleSide;
 // Fine procedural asphalt grain: dark charcoal with subtle aggregate variation.
 const asphaltCanvas=document.createElement('canvas');asphaltCanvas.width=512;asphaltCanvas.height=512;
 const asphaltCtx=asphaltCanvas.getContext('2d');asphaltCtx.fillStyle='#292e30';asphaltCtx.fillRect(0,0,512,512);
