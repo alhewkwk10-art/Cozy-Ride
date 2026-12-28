@@ -7,6 +7,19 @@
 <title>Cozy Ride — BSD Gravel Prototype</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#9bc9d7}canvas{display:block}
+#routeMenu{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(135deg,#17352cdd,#294c3bd9);color:#fff;text-shadow:0 2px 5px #17352c}
+.menuPanel{width:min(100%,440px);max-height:92vh;overflow:auto;padding:24px;border:1px solid #ffffff55;border-radius:26px;background:#f3eee3f2;color:#24352c;text-shadow:none;box-shadow:0 18px 55px #10251d66}
+.menuEyebrow{font-size:10px;font-weight:900;letter-spacing:.18em;color:#67816b}
+.menuPanel h1{font-size:34px;line-height:1.05;margin:9px 0 7px;color:#24352c}
+.menuIntro{font-size:13px;color:#617066;margin:0 0 17px}
+.routeCard{display:flex;flex-direction:column;gap:5px;width:100%;margin:9px 0;padding:14px 15px;border:1.5px solid #d5d8cb;border-radius:16px;background:#fffdf7;text-align:left;color:#24352c}
+.routeCard.selected{border-color:#477451;box-shadow:inset 0 0 0 1px #477451}
+.routeCard strong{font-size:17px}.routeCard span{font-size:11px;color:#69776b}
+.routeCard .routeTag{font-size:9px;font-weight:900;letter-spacing:.1em;color:#477451}
+.routeCard.locked{opacity:.62}
+#startRide{width:100%;margin-top:12px;padding:16px;border:0;border-radius:15px;background:#315c52;color:white;font-size:14px;font-weight:900;letter-spacing:.06em;box-shadow:0 5px 14px #17352c33}
+#startRide:active{transform:scale(.99);background:#24483f}
+@media(max-height:650px){.menuPanel{padding:17px}.menuPanel h1{font-size:28px}.routeCard{padding:10px 12px;margin:6px 0}}
 #hud{position:fixed;inset:0;pointer-events:none;color:white;text-shadow:0 2px 5px #17352c}
 .top{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start}
 .brand{font-weight:900;letter-spacing:.12em;font-size:13px}.sub{font-size:11px;opacity:.9;margin-top:3px}
@@ -21,6 +34,30 @@
 </style>
 </head>
 <body>
+<div id="routeMenu">
+ <div class="menuPanel">
+  <div class="menuEyebrow">COZY RIDE • FREE RIDE</div>
+  <h1>Pilih Rute</h1>
+  <p class="menuIntro">Pilih suasana perjalananmu. Rute lainnya akan hadir bertahap.</p>
+  <button class="routeCard selected" id="bsdRoute">
+   <span class="routeTag">TERSEDIA</span>
+   <strong>BSD / Serpong</strong>
+   <span>Jalan suburban • Siang cerah • Sepeda gravel</span>
+   <span class="routeMeta">Rute pertama · Eksplorasi bebas</span>
+  </button>
+  <div class="routeCard locked">
+   <span class="routeTag">SEGERA HADIR</span>
+   <strong>Jalur Puncak</strong>
+   <span>Perbukitan dan udara pegunungan</span>
+  </div>
+  <div class="routeCard locked">
+   <span class="routeTag">SEGERA HADIR</span>
+   <strong>Sanur, Bali</strong>
+   <span>Jalur pesisir dan pemandangan laut</span>
+  </div>
+  <button id="startRide">MULAI BERSEPEDA <span>→</span></button>
+ </div>
+</div>
 <div id="hud">
  <div class="top"><div><div class="brand">COZY RIDE</div><div class="sub">BSD / SERPONG • GRAVEL PROTOTYPE</div></div><div class="speed"><span id="speed">0</span><small> km/j</small></div></div>
  <div id="hint">WASD / tombol layar untuk bersepeda</div>
@@ -33,6 +70,7 @@
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
+document.getElementById('startRide').addEventListener('click',()=>{document.getElementById('routeMenu').style.display='none';});
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9bc9d7);
 scene.fog = new THREE.Fog(0x9bc9d7, 45, 175);
