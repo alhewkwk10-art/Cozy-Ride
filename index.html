@@ -82,7 +82,7 @@ scene.fog = new THREE.Fog(0x9bc9d7, 45, 175);
 const camera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, .1, 400);
 const isMobile=matchMedia('(max-width: 800px)').matches;
 const renderer = new THREE.WebGLRenderer({antialias:!isMobile,powerPreference:'high-performance',stencil:false,depth:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.15:1.5)); renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(isMobile?1:Math.min(devicePixelRatio,1.25)); renderer.setSize(innerWidth,innerHeight);
 // Mobile-safe rendering: disable expensive shadow maps to prevent frame drops and shadow artifacts.
 renderer.shadowMap.enabled=false;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -99,23 +99,14 @@ let noiseSeed=37;const rand=()=>{noiseSeed=(noiseSeed*1664525+1013904223)>>>0;re
 for(let i=0;i<26000;i++){const v=35+Math.floor(rand()*38);asphaltCtx.fillStyle='rgba('+v+','+(v+2)+','+(v+3)+','+(0.12+rand()*.22)+')';const sz=.5+rand()*1.7;asphaltCtx.fillRect(rand()*512,rand()*512,sz,sz)}
 const asphaltTexture=new THREE.CanvasTexture(asphaltCanvas);asphaltTexture.colorSpace=THREE.SRGBColorSpace;asphaltTexture.wrapS=THREE.RepeatWrapping;asphaltTexture.wrapT=THREE.RepeatWrapping;asphaltTexture.repeat.set(5,routeTextureRepeat());
 function routeTextureRepeat(){return 1}
-const asphalt=new THREE.MeshStandardMaterial({color:0x777b7c,map:asphaltTexture,roughness:.98});
+const asphalt=new THREE.MeshStandardMaterial({color:0x777b7c,map:asphaltTexture,roughness:.98,side:THREE.DoubleSide});
 // Approximate BSD Junction loop, anchored to public landmark coordinates and the user's Google Maps waypoint order.
 // Intermediate bends are illustrative; they are not a surveyed GPS trace.
 const origin={lat:-6.28493,lon:106.66528};
 const geo=(lat,lon)=>new THREE.Vector3((lon-origin.lon)*111320*Math.cos(origin.lat*Math.PI/180),0,-(lat-origin.lat)*111320);
 const routeWaypoints=[[106.66528,-6.28493],[106.68329,-6.30221],[106.67952,-6.29528],[106.65117,-6.30022],[106.66528,-6.28493]];
-let routeMeters=16300,routeCoordinates=null;
-try{
- const coords=routeWaypoints.map(p=>p.join(",")).join(";");
- const response=await fetch("https://router.project-osrm.org/route/v1/driving/"+coords+"?overview=full&geometries=geojson&steps=false",{signal:AbortSignal.timeout(12000)});
- if(!response.ok)throw new Error("routing unavailable");
- const data=await response.json();
- if(data.code==="Ok"&&data.routes?.[0]?.geometry?.coordinates?.length>20){
-  routeCoordinates=data.routes[0].geometry.coordinates;
-  routeMeters=data.routes[0].distance;
- }
-}catch(error){console.warn("OSRM route unavailable; using offline fallback route.",error)}
+const routeMeters=16300;
+// Deterministic offline route: no blocking network request, so the game starts immediately.
 const fallbackAnchors=[
  [-6.28493,106.66528],[-6.2888,106.6710],[-6.2945,106.6780],
  [-6.30221,106.68329],[-6.2990,106.6820],[-6.29528,106.67952],
@@ -139,66 +130,21 @@ function makeRibbon(width,y,material,offset=0,segments=1500){
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,material);m.receiveShadow=true;scene.add(m);return m;
 }
 makeRibbon(10,.035,asphalt);makeRibbon(.22,.045,edge,5.12);makeRibbon(.22,.045,edge,-5.12);makeRibbon(3,-.005,concrete,7.15);makeRibbon(3,-.005,concrete,-7.15);
-for(let s=0;s<routeMeters;s+=32){const p=routePoint(s),d=new THREE.Mesh(new THREE.BoxGeometry(.12,.015,5),line);d.position.set(p.x,.018,p.z);d.rotation.y=routeHeading(s);scene.add(d)}
+// Continuous center marking uses one mesh instead of hundreds of tiny draw calls.
+makeRibbon(.13,.055,line,0,1500);
 const placeholderBuildings=new THREE.Group();
 function building(side,s,w,h,d,color,style=0){
  const g=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));body.position.y=h/2;g.add(body);
  const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.25,.2,d+.25),mat(style%2?0x4b5552:0x68645c));roof.position.y=h+.1;g.add(roof);
- for(let yy=2.1;yy<h-.3;yy+=1.35)for(let zz=-d/2+1;zz<d/2-.4;zz+=1.45){const win=new THREE.Mesh(new THREE.BoxGeometry(.05,.78,.82),glass);win.position.set(side*(w/2+.04),yy,zz);g.add(win)}
+ for(let yy=2.1;yy<h-.3;yy+=2.6)for(let zz=-d/2+1;zz<d/2-.4;zz+=2.9){const win=new THREE.Mesh(new THREE.BoxGeometry(.05,.72,.72),glass);win.position.set(side*(w/2+.04),yy,zz);g.add(win)}
  const p=routeSide(s,side,13);g.position.set(p.x,0,p.z);g.rotation.y=routeHeading(s);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});placeholderBuildings.add(g);
 }
 const colors=[0xd6c9b4,0xc4d0ca,0xd1b9a5,0xb7c7c5,0xe0d9c9,0xc9bda8,0xb6b9b2];
-for(let s=100,i=0;s<routeMeters;s+=105,i++){const t=s/routeMeters;if(t>.57&&t<.72)continue;const auto=t>.24&&t<.36,school=t>.12&&t<.23;building(-1,s,auto?7:9,school?8:5+(i%4)*1.3,11,auto?0xb7a58f:colors[i%7],i);building(1,s-13,9,school?7:6,12,colors[(i+2)%7],i+1)}
+for(let s=100,i=0;s<routeMeters;s+=250,i++){const t=s/routeMeters;if(t>.57&&t<.72)continue;const auto=t>.24&&t<.36,school=t>.12&&t<.23;building(-1,s,auto?7:9,school?8:5+(i%4)*1.3,11,auto?0xb7a58f:colors[i%7],i);building(1,s-13,9,school?7:6,12,colors[(i+2)%7],i+1)}
 scene.add(placeholderBuildings);
-async function loadOpenStreetMapBuildings(){
- const south=-6.312,west=106.642,north=-6.274,east=106.691;
- const query='[out:json][timeout:25];way["building"]('+south+','+west+','+north+','+east+');out body geom;';
- try{
-  const response=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"data="+encodeURIComponent(query),signal:AbortSignal.timeout(28000)});
-  if(!response.ok)throw new Error("OpenStreetMap server unavailable");
-  const data=await response.json(),group=new THREE.Group();let count=0;
-  const facadeColors=[0xc9c2b5,0xb9c6c4,0xd4c8b7,0xb5b9b3,0xd9d2c4,0xaebbb9,0xc7b7a7];
-  // Sample the actual road centerline. Footprints too close to it are rejected
-  // so mapped buildings cannot be extruded over the asphalt or sidewalks.
-  const roadSamples=[];
-  for(let s=0;s<routeMeters;s+=32){const p=routePoint(s);roadSamples.push([p.x,p.z])}
-  let inspected=0;
-  for(const way of data.elements||[]){
-   if(count>=220||inspected>=2200)break;
-   inspected++;
-   const pts=way.geometry;if(!pts||pts.length<4)continue;
-   const points=pts.map(p=>geo(p.lat,p.lon));
-   if(points.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.z)))continue;
-   let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity,cx=0,cz=0;
-   for(const p of points){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minZ=Math.min(minZ,p.z);maxZ=Math.max(maxZ,p.z);cx+=p.x;cz+=p.z}
-   cx/=points.length;cz/=points.length;
-   const width=maxX-minX,depth=maxZ-minZ;
-   // Ignore malformed giant outlines and tiny fragments.
-   if(width<1.8||depth<1.8||width>90||depth>90)continue;
-   let nearestRoad=Infinity,nearestFootprint=Infinity;
-   for(const rp of roadSamples){const d=Math.hypot(cx-rp[0],cz-rp[1]);if(d<nearestRoad)nearestRoad=d}
-   for(const p of points){for(const rp of roadSamples){const d=Math.hypot(p.x-rp[0],p.z-rp[1]);if(d<nearestFootprint)nearestFootprint=d}}
-   // Reject footprints whose center or any corner intrudes into the road buffer.
-   if(nearestRoad<13||nearestFootprint<9||nearestRoad>125)continue;
-   const shape=new THREE.Shape();shape.moveTo(points[0].x*routeScale,-points[0].z*routeScale);
-   for(let i=1;i<points.length;i++)shape.lineTo(points[i].x*routeScale,-points[i].z*routeScale);
-   shape.closePath();
-   const levels=Number(way.tags?.["building:levels"])||0;
-   const taggedHeight=parseFloat(way.tags?.height)||0;
-   const height=Math.max(3,Math.min(way.tags?.building==="garage"?5:42,taggedHeight||levels*3.15||6.5));
-   const geometry=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,curveSegments:1});
-   geometry.rotateX(-Math.PI/2);
-   const color=facadeColors[Math.abs(Number(way.id)||count)%facadeColors.length];
-   const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color,roughness:.88}));
-   mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);count++;
-  }
-  if(count>70){scene.add(group);placeholderBuildings.visible=false;console.info("Filtered OpenStreetMap buildings loaded:",count)}
-  else console.warn("Not enough safe OSM buildings; keeping procedural buildings visible.");
- }catch(error){console.warn("OSM building footprints unavailable; keeping fallback scenery.",error)}
-}
-loadOpenStreetMapBuildings();
+// Remote OSM footprint extrusion is temporarily disabled: malformed outlines caused black geometry artifacts.
 function tree(side,s,size=1){const g=new THREE.Group(),tr=new THREE.Mesh(new THREE.CylinderGeometry(.16*size,.25*size,2.3*size,7),trunk);tr.position.y=1.15*size;g.add(tr);const crown=new THREE.Mesh(new THREE.ConeGeometry(1.05*size,2.35*size,7,2),leaves);crown.position.y=3.0*size;crown.rotation.y=.25;g.add(crown);const p=routeSide(s,side,9);g.position.set(p.x,0,p.z);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g)}
-for(let s=20;s<routeMeters;s+=78){tree(-1,s,.9);tree(1,s+5,1)}
+for(let s=20;s<routeMeters;s+=155){tree(-1,s,.9);tree(1,s+5,1)}
 // Open-air landscaped landmark zone near The Breeze.
 const breeze=routePoint(routeMeters*.64),lake=new THREE.Mesh(new THREE.CircleGeometry(35,48),new THREE.MeshStandardMaterial({color:0x397f87,roughness:.25}));lake.rotation.x=-Math.PI/2;lake.scale.set(1.35,.72,1);lake.position.set(breeze.x+28,.02,breeze.z+8);scene.add(lake);
 for(let i=0;i<10;i++){const p=routeSide(routeMeters*.64+(i-5)*13,i%2?1:-1,19);const pavilion=new THREE.Mesh(new THREE.BoxGeometry(9,3,7),mat(i%2?0xd6d0c0:0xb8c6bc));pavilion.position.set(p.x,1.5,p.z);pavilion.rotation.y=routeHeading(routeMeters*.64);scene.add(pavilion)}
@@ -213,7 +159,7 @@ function makeTrafficCar(progress,lane,direction,color,type=0){
  for(const side of [-1,1]){const h=new THREE.Mesh(new THREE.BoxGeometry(.22,.13,.045),hm);h.position.set(side*.53,.78,length/2+.02);car.add(h);const t=new THREE.Mesh(new THREE.BoxGeometry(.2,.16,.045),tm);t.position.set(side*.53,.78,-length/2-.02);car.add(t)}
  car.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(car);trafficCars.push({mesh:car,progress,lane,direction,speed:6.0});
 }
-for(let i=0;i<18;i++){const dir=i%2===0?1:-1;makeTrafficCar(i*routeMeters/36,dir===1?-2.45:2.45,dir,carPaint[(i*5+i%3)%6],i%3===0?1:0)}
+for(let i=0;i<10;i++){const dir=i%2===0?1:-1;makeTrafficCar(i*routeMeters/36,dir===1?-2.45:2.45,dir,carPaint[(i*5+i%3)%6],i%3===0?1:0)}
 // Gravel bicycle, built from tubular frame parts and detailed wheels.
 const bike=new THREE.Group();scene.add(bike);
 const frame=mat(0x315c52,.45), dark=mat(0x202626,.65), rubber=mat(0x171b1c), metal=mat(0xb9c1bd,.35), saddleMat=mat(0x242b2a), riderMat=mat(0xd9a45b), skin=mat(0xb9825f);
@@ -274,7 +220,7 @@ const frontReflector=new THREE.Mesh(new THREE.BoxGeometry(.10,.07,.04),reflector
 frontReflector.position.set(0,1.36,.70);bike.add(frontReflector);
 const rearLight=new THREE.Mesh(new THREE.BoxGeometry(.10,.07,.05),new THREE.MeshStandardMaterial({color:0xe84b42,emissive:0x66100b}));
 rearLight.position.set(0,1.24,-.55);bike.add(rearLight);
-let bikeProgress=0;const startPoint=routePoint(0);bike.position.set(startPoint.x,0,startPoint.z);
+let bikeProgress=0,laneOffset=0;const startPoint=routePoint(0);bike.position.set(startPoint.x,0,startPoint.z);
 const keys={go:false,brake:false,reverse:false,left:false,right:false};let velocity=0,heading=0,ridePhase=0,riderLean=0;const clock=new THREE.Clock();
 document.querySelectorAll('.ctrl').forEach(btn=>{const k=btn.dataset.key;const on=e=>{e.preventDefault();keys[k]=true;btn.classList.add('down')},off=e=>{e.preventDefault();keys[k]=false;btn.classList.remove('down')};btn.addEventListener('pointerdown',on);btn.addEventListener('pointerup',off);btn.addEventListener('pointerleave',off);btn.addEventListener('pointercancel',off)});
 addEventListener('keydown',e=>{if(['ArrowUp','w','W'].includes(e.key))keys.go=true;if(['ArrowDown','s','S',' '].includes(e.key))keys.brake=true;if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;if(['ArrowRight','d','D'].includes(e.key))keys.right=true});
@@ -292,21 +238,23 @@ document.getElementById('camIn').addEventListener('click',()=>cameraDistance=Mat
 document.getElementById('camOut').addEventListener('click',()=>cameraDistance=Math.min(12,cameraDistance+.7));
 document.getElementById('camReset').addEventListener('click',()=>{cameraYaw=0;cameraPitch=.22;cameraDistance=7.2});
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
- if(keys.go)velocity=Math.min(velocity+4.5*dt,13);else if(!keys.reverse)velocity=Math.max(0,velocity-1.0*dt);
+ if(keys.go)velocity=Math.min(velocity+4.5*dt,10);else if(!keys.reverse)velocity=Math.max(0,velocity-1.0*dt);
  if(keys.brake)velocity=Math.abs(velocity)<.15?0:velocity-Math.sign(velocity)*10*dt;
  if(keys.reverse)velocity=Math.max(-3.5,velocity-5.5*dt);
  const steer=(keys.left?1:0)-(keys.right?1:0);
   if(Math.abs(velocity)>.01)bikeProgress=(bikeProgress+velocity*dt+routeMeters)%routeMeters;
   const routePos=routePoint(bikeProgress),pathHeading=routeHeading(bikeProgress);
-  heading=pathHeading;
+  // Steering is now accumulated across frames, so the bicycle visibly changes lane and heading.
+  laneOffset=THREE.MathUtils.clamp(laneOffset+steer*Math.max(Math.abs(velocity),1)*dt*.42,-3.8,3.8);
+  heading=pathHeading+steer*.22+laneOffset*.035;
  steeringPivot.rotation.y=steer*.48;
  const targetLean=steer*(Math.min(Math.abs(velocity)/5,1)*.34);
  riderLean+=(targetLean-riderLean)*Math.min(1,dt*5);
  torso.rotation.z=riderLean;headMesh.rotation.z=riderLean*.55;helmet.rotation.z=riderLean*.55;
  bike.rotation.y=heading;
  bike.rotation.z=-riderLean; // The complete bicycle frame and wheels bank into the turn.
-  const lateral=steer*.65,bikeSide=routeSide(bikeProgress,Math.sign(lateral)||1,Math.abs(lateral));
-  bike.position.set(routePos.x+(bikeSide.x-routePos.x),0,routePos.z+(bikeSide.z-routePos.z));
+  const bikeSide=routeSide(bikeProgress,Math.sign(laneOffset)||1,Math.abs(laneOffset));
+  bike.position.set(bikeSide.x,0,bikeSide.z);
   trafficCars.forEach(car=>{
    car.progress=(car.progress+car.direction*car.speed*dt+routeMeters)%routeMeters;
    const cp=routePoint(car.progress),a=routeHeading(car.progress),sx=Math.cos(a),sz=-Math.sin(a);
