@@ -114,16 +114,54 @@ for(const side of [-1,1]){
 }
 for(let z=-290;z<4200;z+=12){const dash=new THREE.Mesh(new THREE.BoxGeometry(.12,.015,5),line);dash.position.set(routeX(z),.018,z);dash.rotation.y=routeHeading(z);scene.add(dash)}
 // Sidewalks and a simple BSD-inspired suburban streetscape follow the bends.
-function building(x,z,w,h,d,color){
+function building(x,z,w,h,d,color,style=0){
  const b=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));body.position.y=h/2;b.add(body);
- const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.2,.22,d+.2),mat(0x555b59));roof.position.y=h+.1;b.add(roof);
- for(let yy=1.2;yy<h-0.5;yy+=1.5)for(let xx=-w/2+.8;xx<w/2-.3;xx+=1.5){const win=new THREE.Mesh(new THREE.BoxGeometry(.72,.75,.035),glass);win.position.set(xx,yy,d/2+.02);b.add(win)}
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.25,.2,d+.25),mat(style%2?0x4b5552:0x68645c));roof.position.y=h+.1;b.add(roof);
+ const roadFace=x<0?1:-1;
+ // Road-facing shopfront glazing and upper-floor windows.
+ const shop=new THREE.Mesh(new THREE.BoxGeometry(.045,1.65,d*.78),glass);shop.position.set(roadFace*(w/2+.025),.88,0);b.add(shop);
+ for(let yy=2.15;yy<h-.35;yy+=1.35){
+  for(let zz=-d/2+1;zz<d/2-.4;zz+=1.45){
+   const win=new THREE.Mesh(new THREE.BoxGeometry(.05,.78,.82),glass);
+   win.position.set(roadFace*(w/2+.035),yy,zz);b.add(win);
+   const sill=new THREE.Mesh(new THREE.BoxGeometry(.09,.07,.9),mat(0x8a9189));
+   sill.position.set(roadFace*(w/2+.06),yy-.43,zz);b.add(sill);
+  }
+ }
+ const awning=new THREE.Mesh(new THREE.BoxGeometry(.65,.12,d*.82),mat(style%3===0?0x557d70:0x77766a));
+ awning.position.set(roadFace*(w/2+.28),1.85,0);b.add(awning);
  b.position.set(x+routeX(z),0,z);b.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(b)
 }
-const colors=[0xd6c9b4,0xc4d0ca,0xd1b9a5,0xb7c7c5,0xe0d9c9];
-for(let i=0;i<100;i++){const z=-260+i*44;building(-13-(i%3)*2,z,8,5+(i%4)*1.5,10,colors[i%colors.length]);building(14+(i%2)*2,z-7,9,6+(i%3)*2,11,colors[(i+2)%colors.length])}
+const colors=[0xd6c9b4,0xc4d0ca,0xd1b9a5,0xb7c7c5,0xe0d9c9,0xc9bda8,0xb6b9b2];
+for(let i=0;i<100;i++){const z=-260+i*44;building(-13-(i%3)*2,z,8,5+(i%4)*1.5,10,colors[i%colors.length],i);building(14+(i%2)*2,z-7,9,6+(i%3)*2,11,colors[(i+2)%colors.length],i+1)}
 function tree(x,z,s=1){const g=new THREE.Group();const t=new THREE.Mesh(new THREE.CylinderGeometry(.16*s,.25*s,2.3*s,7),trunk);t.position.y=1.15*s;g.add(t);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.25*s,1),leaves);crown.position.y=2.8*s;g.add(crown);g.position.set(x+routeX(z),0,z);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g)}
 for(let z=-290;z<4200;z+=28){tree(-8.8,z, .8+(Math.sin(z)*.15));tree(8.8,z+5,.9)}
+// Moving local traffic: compact Indonesian-market cars and MPVs in both directions.
+const trafficCars=[];
+const carPaint=[0xe5e3dc,0x26343b,0x9a3028,0xb6b9b5,0x273f58,0xd1b16d];
+function makeTrafficCar(z,lane,direction,color,type=0){
+ const car=new THREE.Group();
+ const bodyMat=mat(color,.48),windowMat=mat(0x526c70,.28),tireMat=mat(0x171a1b);
+ const length=type===1?4.25:3.65,width=type===1?1.82:1.72,height=type===1?1.25:1.05;
+ const lower=new THREE.Mesh(new THREE.BoxGeometry(width,height*.58,length),bodyMat);lower.position.y=.68;car.add(lower);
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(width*.84,height*.62,length*.52),windowMat);cabin.position.set(0,1.25,-.12);car.add(cabin);
+ const hood=new THREE.Mesh(new THREE.BoxGeometry(width*.92,.24,length*.27),bodyMat);hood.position.set(0,.98,length*.34);car.add(hood);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(width*.78,.12,length*.48),mat(0x303b3b));roof.position.set(0,1.59,-.12);car.add(roof);
+ for(const side of [-1,1])for(const zz of [-length*.32,length*.32]){
+  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,.16,12),tireMat);wheel.rotation.z=Math.PI/2;wheel.position.set(side*(width/2),.38,zz);car.add(wheel);
+ }
+ const headMat=new THREE.MeshStandardMaterial({color:0xffedbd,emissive:0x665020});
+ for(const side of [-1,1]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.22,.13,.045),headMat);lamp.position.set(side*.53,.78,length/2+.02);car.add(lamp)}
+ const tailMat=new THREE.MeshStandardMaterial({color:0xc82e25,emissive:0x4b0805});
+ for(const side of [-1,1]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.2,.16,.045),tailMat);lamp.position.set(side*.53,.78,-length/2-.02);car.add(lamp)}
+ car.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+ scene.add(car);trafficCars.push({mesh:car,z,lane,direction,speed:direction===1?5.2+Math.random()*2.4:4.8+Math.random()*2.2});
+}
+for(let i=0;i<12;i++){
+ const direction=i%2===0?1:-1;
+ const z=-100+i*330;
+ makeTrafficCar(z,direction===1?-2.45:2.45,direction,carPaint[i%carPaint.length],i%4===0?1:0);
+}
 // Gravel bicycle, built from tubular frame parts and detailed wheels.
 const bike=new THREE.Group();scene.add(bike);
 const frame=mat(0x315c52,.45), dark=mat(0x202626,.65), rubber=mat(0x171b1c), metal=mat(0xb9c1bd,.35), saddleMat=mat(0x242b2a), riderMat=mat(0xd9a45b), skin=mat(0xb9825f);
@@ -211,6 +249,15 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  riderLean+=(targetLean-riderLean)*Math.min(1,dt*5);
  torso.rotation.z=riderLean;headMesh.rotation.z=riderLean*.55;helmet.rotation.z=riderLean*.55;
  bike.rotation.y=heading;bike.position.x+=Math.sin(heading)*velocity*dt;bike.position.z+=Math.cos(heading)*velocity*dt;
+ // Keep traffic aligned to the curved road while cars travel along their lanes.
+ trafficCars.forEach(car=>{
+  car.z+=car.direction*car.speed*dt;
+  if(car.z>4200)car.z=-300;
+  if(car.z<-300)car.z=4200;
+  const a=routeHeading(car.z),sideX=Math.cos(a),sideZ=-Math.sin(a);
+  car.mesh.position.set(routeX(car.z)+sideX*car.lane,.02,car.z+sideZ*car.lane);
+  car.mesh.rotation.y=a+(car.direction<0?Math.PI:0);
+ });
  rearWheel.rotation.x+=velocity*dt*1.9;frontWheel.rotation.x+=velocity*dt*1.9;
  if(velocity>.25)ridePhase+=dt*(2.2+velocity*.65);
  crankArm.rotation.x=-ridePhase;
