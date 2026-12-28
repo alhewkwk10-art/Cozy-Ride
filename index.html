@@ -85,7 +85,6 @@ const sun=new THREE.DirectionalLight(0xfff1d4,2.3);sun.position.set(-25,45,-10);
 
 const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
 const grass=mat(0x78966b), asphalt=mat(0x42494a), edge=mat(0xc9c5b8), line=mat(0xe9e4d5), trunk=mat(0x69513b), leaves=mat(0x477451), glass=mat(0x8daeb1), concrete=mat(0xc5c2b8);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
 // Approximate BSD Junction loop, anchored to public landmark coordinates and the user's Google Maps waypoint order.
 // Intermediate bends are illustrative; they are not a surveyed GPS trace.
 const routeMeters=16300,origin={lat:-6.28493,lon:106.66528};
