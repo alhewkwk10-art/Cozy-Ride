@@ -72,6 +72,9 @@
  <div class="cluster"><button class="ctrl" data-key="left">‹</button><button class="ctrl" data-key="right">›</button></div>
  <div class="cluster"><button class="ctrl" data-key="brake">−</button><button class="ctrl" data-key="reverse">▼</button><button class="ctrl long" data-key="go">▲</button></div>
 </div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
@@ -293,43 +296,9 @@ makeRibbon(.13,.055,line,0,700);
   });
   fallbackByStyle[0].forEach(mesh=>{if(mesh)mesh.visible=false;});
  },undefined,error=>console.warn('Cozy Ride: GLB gagal dimuat; gedung prosedural tetap digunakan.',error));
- // Select only a handful of CCity buildings that fit a modern BSD streetscape.
- // Roads, traffic lights and unrelated props in the source scene are intentionally excluded.
- const cityLoader=new GLTFLoader();
- cityLoader.load('./assets/models/ccity_building_set_1.glb',gltf=>{
-  const source=gltf.scene;source.updateMatrixWorld(true);
-  const selected={
-   1:['Filler_Housing','Filler_Housing1','Filler_Housing2'],
-   2:['LM_Laundrette','LM_PawnShop1']
-  };
-  const variants={};
-  Object.keys(selected).forEach(style=>{
-   variants[style]=selected[style].map(name=>source.getObjectByName(name)).filter(Boolean).map(root=>{
-    const bounds=new THREE.Box3().setFromObject(root);
-    const size=bounds.getSize(new THREE.Vector3());
-    const center=bounds.getCenter(new THREE.Vector3());
-    if(!Number.isFinite(size.y)||size.y<0.01)return null;
-    return {root,bounds,center,height:size.y};
-   }).filter(Boolean);
-  });
-  let placed=0;
-  importedBuildingSpots.filter(spot=>spot.style===1||spot.style===2).forEach((spot,index)=>{
-   const choices=variants[spot.style]||[];
-   if(!choices.length)return;
-   const asset=choices[index%choices.length];
-   const model=asset.root.clone(true);
-   const scale=spot.h/asset.height;
-   model.traverse(obj=>{if(obj.isMesh){obj.castShadow=false;obj.receiveShadow=false;obj.frustumCulled=true;}});
-   model.scale.setScalar(scale);
-   model.position.set(-asset.center.x*scale,-asset.bounds.min.y*scale,-asset.center.z*scale);
-   const holder=new THREE.Group();holder.position.set(spot.x,0,spot.z);holder.rotation.y=spot.yaw;holder.add(model);scene.add(holder);
-   placed++;
-  });
-  if(placed>0){
-   [1,2].forEach(style=>fallbackByStyle[style].forEach(mesh=>{if(mesh)mesh.visible=false;}));
-   console.info('Cozy Ride: '+placed+' selected CCity buildings loaded.');
-  }else console.warn('Cozy Ride: no matching CCity building groups found; BSD facade buildings remain visible.');
- },undefined,error=>console.warn('Cozy Ride: CCity models failed to load; BSD facade buildings remain visible.',error));
+ // The full CCity pack is intentionally not loaded: it is too heavy for mobile.
+ // Keep the lightweight BSD facade buildings and the separately optimized office model.
+
 }
 // Denser layered greenery: varied tree silhouettes plus low shrubs along both sidewalks.
 const treeBark=mat(0x604735), foliageMats=[mat(0x365f43),mat(0x477451),mat(0x56845a),mat(0x668d5b),mat(0x789765)];
