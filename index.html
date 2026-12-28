@@ -379,7 +379,8 @@ makeRibbon(.13,.055,line,0,700);
    const at=s+(side===1?34:0),chunk=neighborhood[Math.min(buildingChunkCount-1,Math.floor(at/buildingChunkSize))];
    const isShop=(i+(side===1?1:0))%4!==1;
    const yaw=routeHeading(at)+(side===1?Math.PI:0);
-   const center=routeSide(at,side,isShop?17.2:14.2);
+   // Keep the neighborhood behind the larger office blocks to prevent meshes intersecting.
+   const center=routeSide(at,side,isShop?32.5:28.5);
    if(!isShop){
     const w=8.5+(i%3)*.7,d=7.4+(i%2)*.6,h=5.8+(i%3)*.35;
     const variant=i%4,wall=houseWallMats[(i+side+8)%houseWallMats.length].color;
@@ -497,9 +498,9 @@ function addInstancedChunk(list,geometry,material){
  list.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));
  mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.frustumCulled=true;scene.add(mesh);
 }
-for(let s=18,i=0;s<routeMeters;s+=118,i++){
- tree(i%2?-1:1,s,.78+(i%4)*.1,i);
- if(i%2===0)tree(i%2?1:-1,s+54,.68+(i%3)*.09,i+1);
+for(let s=18,i=0;s<routeMeters;s+=72,i++){
+ tree(i%2?-1:1,s,.82+(i%4)*.1,i);
+ tree(i%2?1:-1,s+36,.72+(i%3)*.09,i+1);
 }
 treeChunks.forEach(chunk=>{
  addInstancedChunk(chunk.trunks,treeTrunkGeo,treeBark);
@@ -526,7 +527,7 @@ function streetLamp(side,s){
  const p=routeSide(s,side,7.8);g.position.set(p.x,0,p.z);g.rotation.y=routeHeading(s);
  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g);
 }
-for(let s=100;s<routeMeters;s+=400){streetLamp(-1,s);if(Math.floor(s/400)%2===0)streetLamp(1,s+190)}
+for(let s=100;s<routeMeters;s+=220){streetLamp(-1,s);streetLamp(1,s+110)}
 function roadsideSign(side,s){
  const facadeTrim=mat(0xd2d9ce),g=new THREE.Group(),post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,2.3,7),lampMetal);post.position.y=1.15;g.add(post);
  const board=new THREE.Mesh(new THREE.BoxGeometry(.16,.82,2.2),mat(0x315c52));board.position.set(0,2.15,0);g.add(board);
@@ -546,11 +547,11 @@ function makeTrafficCar(progress,lane,direction,color,type=0){
  car.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(car);trafficCars.push({mesh:car,progress,lane,direction,speed:6.0});
 }
 // More traffic near the starting stretch, plus cars distributed around the loop.
-for(let i=0;i<6;i++){
+for(let i=0;i<10;i++){
  const dir=i%2===0?1:-1;
- makeTrafficCar(35+i*52,dir===1?-2.45:2.45,dir,carPaint[(i*2+1)%carPaint.length],i%3===0?1:0);
+ makeTrafficCar(35+i*34,dir===1?-2.45:2.45,dir,carPaint[(i*2+1)%carPaint.length],i%3===0?1:0);
 }
-for(let i=0;i<6;i++){
+for(let i=0;i<10;i++){
  const dir=i%2===0?1:-1,progress=routeMeters*(i+1)/6;
  makeTrafficCar(progress,dir===1?-2.45:2.45,dir,carPaint[(i*3+2)%carPaint.length],i%3===1?1:0);
 }
