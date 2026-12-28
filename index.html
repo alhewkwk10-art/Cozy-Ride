@@ -279,7 +279,7 @@ makeRibbon(.13,.055,line,0,700);
  // Replace a selection of tall placeholder towers with the downloaded Sketchfab GLB.
  // Mid-rise offices and retail blocks remain as varied surrounding architecture.
  const officeLoader=new GLTFLoader();
- officeLoader.load('./modern_office_building.glb',gltf=>{
+ officeLoader.load('./assets/models/modern_office_building.glb',gltf=>{
   const source=gltf.scene;source.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(source),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
   if(!Number.isFinite(size.y)||size.y<0.01){console.warn('GLB gedung memiliki ukuran tidak valid.');return;}
