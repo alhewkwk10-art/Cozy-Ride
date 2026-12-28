@@ -208,7 +208,7 @@ makeRibbon(.13,.055,line,0,700);
  const importedBuildingSpots=[];
  function push(list,pos,quat,scale,color){list.push({pos,quat,scale,color})}
  // A staggered BSD-like streetscape: glass office towers, mid-rise offices and active retail blocks.
- for(let s=26,i=0;s<routeMeters;s+=118,i++){
+ for(let s=26,i=0;s<routeMeters;s+=210,i++){
   for(const side of [-1,1]){
    const style=(i+(side===1?1:0))%3;
    const h=style===0?25+(i%3)*3:style===1?15+(i%3)*2:10+(i%2)*1.5;
@@ -286,15 +286,14 @@ makeRibbon(.13,.055,line,0,700);
   const source=gltf.scene;source.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(source),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
   if(!Number.isFinite(size.y)||size.y<0.01){console.warn('GLB gedung memiliki ukuran tidak valid.');return;}
-  importedBuildingSpots.filter((spot,i)=>spot.style===0&&i%2===0).forEach(spot=>{
+  importedBuildingSpots.find(spot=>spot.style===0)&&[importedBuildingSpots.find(spot=>spot.style===0)].forEach(spot=>{
    // Vary tower height slightly so repeated model instances do not form identical rows.
    const scale=spot.h/size.y;
    const model=source.clone(true);
-   model.traverse(obj=>{if(obj.isMesh){obj.castShadow=false;obj.receiveShadow=false;obj.frustumCulled=false;}});
+   model.traverse(obj=>{if(obj.isMesh){obj.castShadow=false;obj.receiveShadow=false;obj.frustumCulled=true;}});
    model.scale.setScalar(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
    const holder=new THREE.Group();holder.position.set(spot.x,0,spot.z);holder.rotation.y=spot.yaw;holder.add(model);scene.add(holder);
   });
-  fallbackByStyle[0].forEach(mesh=>{if(mesh)mesh.visible=false;});
  },undefined,error=>console.warn('Cozy Ride: GLB gagal dimuat; gedung prosedural tetap digunakan.',error));
  // The full CCity pack is intentionally not loaded: it is too heavy for mobile.
  // Keep the lightweight BSD facade buildings and the separately optimized office model.
@@ -309,7 +308,7 @@ function tree(side,s,size=1,variant=0){
  const count=variant%2?5:6;
  for(let k=0;k<count;k++){
   const angle=k*Math.PI*2/count,rad=(k%2?.48:.32)*size;
-  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry((.72+(k%3)*.1)*size,1),foliageMats[(k+variant)%foliageMats.length]);
+  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry((.72+(k%3)*.1)*size,0),foliageMats[(k+variant)%foliageMats.length]);
   crown.position.set(Math.cos(angle)*rad,(2.9+(k%3)*.34)*size,Math.sin(angle)*rad);crown.scale.set(1.12,.9,1.02);g.add(crown);
  }
  const p=routeSide(s,side,8.8+size*.35);g.position.set(p.x,0,p.z);g.rotation.y=(s%19)*.07;
@@ -321,10 +320,10 @@ function shrub(side,s){
  for(let i=0;i<3;i++){const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(.48+(i%2)*.12,1),shrubMats[i]);bush.position.set((i-1)*.42,.48+(i%2)*.08,0);bush.scale.set(1.25,.75,1);g.add(bush)}
  const p=routeSide(s,side,7.3);g.position.set(p.x,0,p.z);scene.add(g);
 }
-for(let s=18,i=0;s<routeMeters;s+=92,i++){
+for(let s=18,i=0;s<routeMeters;s+=180,i++){
  tree(i%2?-1:1,s,.78+(i%4)*.1,i);
- if(i%2===0)tree(i%2?1:-1,s+42,.68+(i%3)*.09,i+1);
- if(i%3===0){shrub(-1,s+24);shrub(1,s+68)}
+ if(i%3===0)tree(i%2?1:-1,s+58,.68+(i%3)*.09,i+1);
+ if(i%4===0){shrub(-1,s+24);shrub(1,s+68)}
 }
 // Modern park-style lamps with tapered posts, outreach arms and broad LED heads.
 const lampMetal=mat(0x35423f,.42), lampHousing=mat(0x263431,.38), lampLens=new THREE.MeshStandardMaterial({color:0xfff0c9,emissive:0x55452a});
@@ -339,7 +338,7 @@ function streetLamp(side,s){
  const p=routeSide(s,side,7.8);g.position.set(p.x,0,p.z);g.rotation.y=routeHeading(s);
  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g);
 }
-for(let s=100;s<routeMeters;s+=185){streetLamp(-1,s);if(Math.floor(s/185)%2===0)streetLamp(1,s+90)}
+for(let s=100;s<routeMeters;s+=400){streetLamp(-1,s);if(Math.floor(s/400)%2===0)streetLamp(1,s+190)}
 function roadsideSign(side,s){
  const facadeTrim=mat(0xd2d9ce),g=new THREE.Group(),post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,2.3,7),lampMetal);post.position.y=1.15;g.add(post);
  const board=new THREE.Mesh(new THREE.BoxGeometry(.16,.82,2.2),mat(0x315c52));board.position.set(0,2.15,0);g.add(board);
