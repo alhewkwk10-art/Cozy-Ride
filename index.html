@@ -134,51 +134,60 @@ function makeRibbon(width,y,material,offset=0,segments=700){
 makeRibbon(10,.035,asphalt);makeRibbon(.22,.045,edge,5.12);makeRibbon(.22,.045,edge,-5.12);makeRibbon(3,-.005,concrete,7.15);makeRibbon(3,-.005,concrete,-7.15);
 // Continuous center marking uses one mesh instead of hundreds of tiny draw calls.
 makeRibbon(.13,.055,line,0,700);
-// Roadside architecture: stronger, clearly visible windows, doors, shopfronts and facade trim.
+// BSD-inspired contemporary roadside architecture: glass offices, modern shophouses and residential blocks.
 const placeholderBuildings=new THREE.Group();
-const facadeTrim=mat(0xe9e2d3), darkGlass=mat(0x31515b,.22), balconyMat=mat(0x46514d), roofMat=mat(0x555b56), signMat=mat(0x315c52);
-const windowFrame=mat(0xf0e9dc), doorMat=mat(0x34494b,.3), awningMats=[mat(0x315c52),mat(0xb66b4b),mat(0xd2b77c)];
+const facadeTrim=mat(0xe8e5dc), darkGlass=mat(0x31515b,.18), balconyMat=mat(0x46514d), roofMat=mat(0x555b56), signMat=mat(0x315c52);
+const windowFrame=mat(0xf0eee7), doorMat=mat(0x263f43,.22), metalMat=mat(0x6e7977), awningMats=[mat(0x315c52),mat(0xb66b4b),mat(0xd2b77c)];
 function building(side,s,w,h,d,color,style=0){
- const g=new THREE.Group(),bodyMat=mat(color,.9);
+ const g=new THREE.Group(),kind=style%4,bodyMat=mat(color,.88);
  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),bodyMat);body.position.y=h/2;g.add(body);
- const plinth=new THREE.Mesh(new THREE.BoxGeometry(w+.18,.38,d+.18),mat(0x777a70));plinth.position.y=.19;g.add(plinth);
- const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.38,.2,d+.38),roofMat);roof.position.y=h+.1;g.add(roof);
- // Strong architectural details: floor cornices, corner pilasters and parapet caps.
- for(let floor=1;floor<Math.max(2,Math.floor(h/2.85));floor++){
-  const band=new THREE.Mesh(new THREE.BoxGeometry(w+.28,.16,d+.28),facadeTrim);band.position.y=floor*2.85+.08;g.add(band);
+ const plinth=new THREE.Mesh(new THREE.BoxGeometry(w+.22,.38,d+.22),mat(0x777a70));plinth.position.y=.19;g.add(plinth);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.42,.24,d+.42),roofMat);roof.position.y=h+.12;g.add(roof);
+ // Layered slabs, parapets and vertical architectural fins.
+ for(let floor=1;floor<Math.max(2,Math.floor(h/2.9));floor++){
+  const band=new THREE.Mesh(new THREE.BoxGeometry(w+.32,.16,d+.32),facadeTrim);band.position.y=floor*2.9+.08;g.add(band);
  }
- for(const x of [-1,1])for(const z of [-1,1]){
-  const pilaster=new THREE.Mesh(new THREE.BoxGeometry(.28,h-.25,.28),facadeTrim);
-  pilaster.position.set(x*(w/2+.08),h/2,z*(d/2+.08));g.add(pilaster);
+ for(const z of [-1,1]){
+  const fin=new THREE.Mesh(new THREE.BoxGeometry(.32,h-.25,.34),kind===0?metalMat:facadeTrim);
+  fin.position.set(side*(w/2+.1),h/2,z*(d/2+.08));g.add(fin);
  }
- const floors=Math.max(1,Math.floor((h-.5)/2.85)),columns=Math.max(3,Math.floor(d/2.55));
+ const floors=Math.max(1,Math.floor((h-.6)/2.9)),columns=Math.max(3,Math.floor(d/2.6));
  for(let floor=0;floor<floors;floor++){
-  const yy=1.05+floor*2.85;
+  const yy=1.12+floor*2.9;
   for(let col=0;col<columns;col++){
-   const zz=-d/2+1.15+col*((d-2.3)/Math.max(1,columns-1)),fw=1.22,fh=1.62;
-   const frame=new THREE.Mesh(new THREE.BoxGeometry(.18,fh+.22,fw+.22),windowFrame);frame.position.set(side*(w/2+.07),yy,zz);g.add(frame);
-   const pane=new THREE.Mesh(new THREE.BoxGeometry(.075,fh,fw),darkGlass);pane.position.set(side*(w/2+.17),yy,zz);g.add(pane);
-   const mullion=new THREE.Mesh(new THREE.BoxGeometry(.09,fh,.075),windowFrame);mullion.position.set(side*(w/2+.22),yy,zz);g.add(mullion);
-   const sill=new THREE.Mesh(new THREE.BoxGeometry(.3,.13,fw+.42),facadeTrim);sill.position.set(side*(w/2+.2),yy-.91,zz);g.add(sill);
-   const lintel=new THREE.Mesh(new THREE.BoxGeometry(.24,.14,fw+.34),facadeTrim);lintel.position.set(side*(w/2+.2),yy+.91,zz);g.add(lintel);
-   if((col+floor+style)%2===0){
-    const planter=new THREE.Mesh(new THREE.BoxGeometry(.22,.22,fw*.72),mat(0x765b42));planter.position.set(side*(w/2+.32),yy-1.08,zz);g.add(planter);
-    const flowers=new THREE.Mesh(new THREE.BoxGeometry(.2,.12,fw*.62),mat(0x62834e));flowers.position.set(side*(w/2+.34),yy-.91,zz);g.add(flowers);
+   const zz=-d/2+1.15+col*((d-2.3)/Math.max(1,columns-1));
+   const fw=kind===0?1.55:1.28,fh=kind===0?2.05:1.68;
+   const frame=new THREE.Mesh(new THREE.BoxGeometry(.16,fh+.18,fw+.2),windowFrame);
+   frame.position.set(side*(w/2+.08),yy,zz);g.add(frame);
+   const pane=new THREE.Mesh(new THREE.BoxGeometry(.085,fh,fw),darkGlass);
+   pane.position.set(side*(w/2+.17),yy,zz);g.add(pane);
+   const mullion=new THREE.Mesh(new THREE.BoxGeometry(.09,fh,.075),metalMat);
+   mullion.position.set(side*(w/2+.23),yy,zz);g.add(mullion);
+   if(kind===2&&floor>0){
+    const balcony=new THREE.Mesh(new THREE.BoxGeometry(.78,.1,1.72),concrete);
+    balcony.position.set(side*(w/2+.43),yy-.73,zz);g.add(balcony);
+    const rail=new THREE.Mesh(new THREE.BoxGeometry(.055,.5,1.72),balconyMat);
+    rail.position.set(side*(w/2+.8),yy-.48,zz);g.add(rail);
    }
-   if(style%3===0&&floor>0){
-    const balcony=new THREE.Mesh(new THREE.BoxGeometry(.72,.09,1.62),concrete);balcony.position.set(side*(w/2+.42),yy-.65,zz);g.add(balcony);
-    const rail=new THREE.Mesh(new THREE.BoxGeometry(.06,.52,1.62),balconyMat);rail.position.set(side*(w/2+.78),yy-.39,zz);g.add(rail);
-    for(let r=-1;r<=1;r++){const baluster=new THREE.Mesh(new THREE.BoxGeometry(.045,.48,.045),balconyMat);baluster.position.set(side*(w/2+.78),yy-.39,zz+r*.48);g.add(baluster)}
+   if(kind===0&&col%2===0){
+    const shade=new THREE.Mesh(new THREE.BoxGeometry(.24,fh+.18,.12),metalMat);
+    shade.position.set(side*(w/2+.29),yy,zz+fw*.55);g.add(shade);
    }
   }
  }
- const shop=new THREE.Mesh(new THREE.BoxGeometry(.09,1.95,d*.72),doorMat);shop.position.set(side*(w/2+.09),1.35,0);g.add(shop);
- const door=new THREE.Mesh(new THREE.BoxGeometry(.12,1.85,.95),mat(0x263d42,.25));door.position.set(side*(w/2+.17),1.32,-d*.29);g.add(door);
- const handle=new THREE.Mesh(new THREE.BoxGeometry(.05,.18,.045),facadeTrim);handle.position.set(side*(w/2+.25),1.3,-d*.29+.32);g.add(handle);
- const fascia=new THREE.Mesh(new THREE.BoxGeometry(.25,.48,d*.82),signMat);fascia.position.set(side*(w/2+.17),2.55,0);g.add(fascia);
- const awning=new THREE.Mesh(new THREE.BoxGeometry(.75,.12,d*.78),awningMats[style%3]);awning.position.set(side*(w/2+.45),2.24,0);g.add(awning);
- for(const z of [-d/2+.12,d/2-.12]){const parapet=new THREE.Mesh(new THREE.BoxGeometry(w+.18,.42,.2),facadeTrim);parapet.position.set(0,h+.36,z);g.add(parapet)}
- if(style%2===0){const hvac=new THREE.Mesh(new THREE.BoxGeometry(1.25,.68,.95),mat(0x858b86));hvac.position.set(0,h+.5,d*.2);g.add(hvac)}
+ // Ground-floor glass frontage, entrance and a bold shop/office sign.
+ const shop=new THREE.Mesh(new THREE.BoxGeometry(.11,2.05,d*.76),darkGlass);shop.position.set(side*(w/2+.1),1.35,0);g.add(shop);
+ const door=new THREE.Mesh(new THREE.BoxGeometry(.14,1.92,.98),doorMat);door.position.set(side*(w/2+.2),1.32,-d*.28);g.add(door);
+ const handle=new THREE.Mesh(new THREE.BoxGeometry(.05,.2,.05),facadeTrim);handle.position.set(side*(w/2+.29),1.3,-d*.28+.34);g.add(handle);
+ const fascia=new THREE.Mesh(new THREE.BoxGeometry(.3,.58,d*.8),kind===0?metalMat:signMat);fascia.position.set(side*(w/2+.2),2.58,0);g.add(fascia);
+ const awning=new THREE.Mesh(new THREE.BoxGeometry(.9,.14,d*.82),awningMats[kind%3]);awning.position.set(side*(w/2+.52),2.25,0);g.add(awning);
+ // Rooftop mechanical screen and parapet make the skyline less box-like.
+ for(const z of [-d/2+.12,d/2-.12]){
+  const parapet=new THREE.Mesh(new THREE.BoxGeometry(w+.22,.46,.22),facadeTrim);parapet.position.set(0,h+.38,z);g.add(parapet);
+ }
+ if(kind===0||kind===3){
+  const rooftop=new THREE.Mesh(new THREE.BoxGeometry(w*.52,.8,d*.38),mat(0x929a96));rooftop.position.set(0,h+.62,0);g.add(rooftop);
+ }
  const p=routeSide(s,side,12.5+((style%3)*1.1));g.position.set(p.x,0,p.z);g.rotation.y=routeHeading(s);
  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});placeholderBuildings.add(g);
 }
