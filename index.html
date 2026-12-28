@@ -134,69 +134,81 @@ function makeRibbon(width,y,material,offset=0,segments=700){
 makeRibbon(10,.035,asphalt);makeRibbon(.22,.045,edge,5.12);makeRibbon(.22,.045,edge,-5.12);makeRibbon(3,-.005,concrete,7.15);makeRibbon(3,-.005,concrete,-7.15);
 // Continuous center marking uses one mesh instead of hundreds of tiny draw calls.
 makeRibbon(.13,.055,line,0,700);
-// BSD-inspired contemporary roadside architecture: glass offices, modern shophouses and residential blocks.
+// Distinct BSD-style streetscape: stepped glass offices, retail podiums and balcony apartments.
 const placeholderBuildings=new THREE.Group();
-const facadeTrim=mat(0xe8e5dc), darkGlass=mat(0x31515b,.18), balconyMat=mat(0x46514d), roofMat=mat(0x555b56), signMat=mat(0x315c52);
-const windowFrame=mat(0xf0eee7), doorMat=mat(0x263f43,.22), metalMat=mat(0x6e7977), awningMats=[mat(0x315c52),mat(0xb66b4b),mat(0xd2b77c)];
+const glassBlue=mat(0x416a75,.16), glassDark=mat(0x263f49,.2), concreteLight=mat(0xd9d7cf), metalDark=mat(0x596a69), warmStone=mat(0xc9bba7);
+const shopColors=[mat(0x315c52),mat(0x9a6047),mat(0xb59a62)];
 function building(side,s,w,h,d,color,style=0){
- const g=new THREE.Group(),kind=style%4,bodyMat=mat(color,.88);
- const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),bodyMat);body.position.y=h/2;g.add(body);
- const plinth=new THREE.Mesh(new THREE.BoxGeometry(w+.22,.38,d+.22),mat(0x777a70));plinth.position.y=.19;g.add(plinth);
- const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.42,.24,d+.42),roofMat);roof.position.y=h+.12;g.add(roof);
- // Layered slabs, parapets and vertical architectural fins.
- for(let floor=1;floor<Math.max(2,Math.floor(h/2.9));floor++){
-  const band=new THREE.Mesh(new THREE.BoxGeometry(w+.32,.16,d+.32),facadeTrim);band.position.y=floor*2.9+.08;g.add(band);
- }
- for(const z of [-1,1]){
-  const fin=new THREE.Mesh(new THREE.BoxGeometry(.32,h-.25,.34),kind===0?metalMat:facadeTrim);
-  fin.position.set(side*(w/2+.1),h/2,z*(d/2+.08));g.add(fin);
- }
- const floors=Math.max(1,Math.floor((h-.6)/2.9)),columns=Math.max(3,Math.floor(d/2.6));
- for(let floor=0;floor<floors;floor++){
-  const yy=1.12+floor*2.9;
-  for(let col=0;col<columns;col++){
-   const zz=-d/2+1.15+col*((d-2.3)/Math.max(1,columns-1));
-   const fw=kind===0?1.55:1.28,fh=kind===0?2.05:1.68;
-   const frame=new THREE.Mesh(new THREE.BoxGeometry(.16,fh+.18,fw+.2),windowFrame);
-   frame.position.set(side*(w/2+.08),yy,zz);g.add(frame);
-   const pane=new THREE.Mesh(new THREE.BoxGeometry(.085,fh,fw),darkGlass);
-   pane.position.set(side*(w/2+.17),yy,zz);g.add(pane);
-   const mullion=new THREE.Mesh(new THREE.BoxGeometry(.09,fh,.075),metalMat);
-   mullion.position.set(side*(w/2+.23),yy,zz);g.add(mullion);
-   if(kind===2&&floor>0){
-    const balcony=new THREE.Mesh(new THREE.BoxGeometry(.78,.1,1.72),concrete);
-    balcony.position.set(side*(w/2+.43),yy-.73,zz);g.add(balcony);
-    const rail=new THREE.Mesh(new THREE.BoxGeometry(.055,.5,1.72),balconyMat);
-    rail.position.set(side*(w/2+.8),yy-.48,zz);g.add(rail);
-   }
-   if(kind===0&&col%2===0){
-    const shade=new THREE.Mesh(new THREE.BoxGeometry(.24,fh+.18,.12),metalMat);
-    shade.position.set(side*(w/2+.29),yy,zz+fw*.55);g.add(shade);
+ const g=new THREE.Group(),kind=style%4,bodyMat=mat(color,.86);
+ const add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);g.add(o);return o};
+ // Wide ground-floor podium and an offset upper volume create a recognizable stepped silhouette.
+ add(new THREE.BoxGeometry(w+1.3,2.8,d+1.0),warmStone,0,1.4,0);
+ const upperH=Math.max(4.8,h-2.8),upperW=kind===0?w*.78:w*.92,upperD=kind===0?d*.82:d*.9;
+ add(new THREE.BoxGeometry(upperW,upperH,upperD),bodyMat,kind===0?-.35:0,2.8+upperH/2,kind===0?.25:0);
+ // Tall glazed curtain-wall strips on BOTH long faces, so details remain visible from either approach.
+ for(const face of [-1,1]){
+  const x=face*(upperW/2+.045);
+  for(let floor=0;floor<Math.max(2,Math.floor(upperH/2.55));floor++){
+   const yy=3.45+floor*2.55;
+   for(let col=0;col<Math.max(3,Math.floor(upperD/2.25));col++){
+    const zz=-upperD/2+.85+col*((upperD-1.7)/Math.max(1,Math.floor(upperD/2.25)-1));
+    add(new THREE.BoxGeometry(.1,1.72,1.18),glassBlue,x,yy,zz);
+    add(new THREE.BoxGeometry(.13,1.82,1.27),metalDark,x+face*.045,yy,zz);
+    add(new THREE.BoxGeometry(.1,.1,1.34),concreteLight,x+face*.1,yy-.94,zz);
+    if(kind===2&&floor>0){
+     add(new THREE.BoxGeometry(.85,.1,1.45),concreteLight,x+face*.38,yy-.75,zz);
+     add(new THREE.BoxGeometry(.055,.48,1.45),metalDark,x+face*.78,yy-.53,zz);
+    }
    }
   }
  }
- // Ground-floor glass frontage, entrance and a bold shop/office sign.
- const shop=new THREE.Mesh(new THREE.BoxGeometry(.11,2.05,d*.76),darkGlass);shop.position.set(side*(w/2+.1),1.35,0);g.add(shop);
- const door=new THREE.Mesh(new THREE.BoxGeometry(.14,1.92,.98),doorMat);door.position.set(side*(w/2+.2),1.32,-d*.28);g.add(door);
- const handle=new THREE.Mesh(new THREE.BoxGeometry(.05,.2,.05),facadeTrim);handle.position.set(side*(w/2+.29),1.3,-d*.28+.34);g.add(handle);
- const fascia=new THREE.Mesh(new THREE.BoxGeometry(.3,.58,d*.8),kind===0?metalMat:signMat);fascia.position.set(side*(w/2+.2),2.58,0);g.add(fascia);
- const awning=new THREE.Mesh(new THREE.BoxGeometry(.9,.14,d*.82),awningMats[kind%3]);awning.position.set(side*(w/2+.52),2.25,0);g.add(awning);
- // Rooftop mechanical screen and parapet make the skyline less box-like.
- for(const z of [-d/2+.12,d/2-.12]){
-  const parapet=new THREE.Mesh(new THREE.BoxGeometry(w+.22,.46,.22),facadeTrim);parapet.position.set(0,h+.38,z);g.add(parapet);
+ // End elevations receive windows too; the building never presents a blank cube to the camera.
+ for(const face of [-1,1]){
+  const z=face*(upperD/2+.055);
+  for(let floor=0;floor<Math.max(2,Math.floor(upperH/2.55));floor++){
+   const yy=3.45+floor*2.55;
+   for(let col=0;col<Math.max(2,Math.floor(upperW/3));col++){
+    const xx=-upperW/2+1.1+col*((upperW-2.2)/Math.max(1,Math.floor(upperW/3)-1));
+    add(new THREE.BoxGeometry(1.55,1.72,.1),glassDark,xx,yy,z);
+    add(new THREE.BoxGeometry(1.68,1.84,.12),metalDark,xx,yy,z+face*.04);
+   }
+  }
  }
+ // Ground floor storefront glazing, deep canopy, visible columns and signage band.
+ for(const face of [-1,1]){
+  const x=face*(w/2+.12);
+  add(new THREE.BoxGeometry(.13,2.15,d*.78),glassDark,x,1.28,0);
+  add(new THREE.BoxGeometry(.2,.55,d*.84),shopColors[kind%3],x+face*.08,2.58,0);
+  add(new THREE.BoxGeometry(.95,.16,d*.92),metalDark,x+face*.5,2.24,0);
+  for(const z of [-d*.34,d*.34]){
+   add(new THREE.BoxGeometry(.25,2.75,.25),concreteLight,x+face*.12,1.38,z);
+  }
+ }
+ // Architectural fins, balcony rails, rooftop plant room and a broad parapet.
+ for(const face of [-1,1]){
+  for(const z of [-upperD*.43,upperD*.43]){
+   add(new THREE.BoxGeometry(.3,upperH,.34),kind===0?metalDark:concreteLight,face*(upperW/2+.1),2.8+upperH/2,z);
+  }
+ }
+ add(new THREE.BoxGeometry(upperW+.45,.28,upperD+.45),concreteLight,kind===0?-.35:0,h+.12,0);
  if(kind===0||kind===3){
-  const rooftop=new THREE.Mesh(new THREE.BoxGeometry(w*.52,.8,d*.38),mat(0x929a96));rooftop.position.set(0,h+.62,0);g.add(rooftop);
+  add(new THREE.BoxGeometry(upperW*.48,1.15,upperD*.4),mat(0x929a96),-.35,h+.72,0);
+  add(new THREE.BoxGeometry(upperW*.58,.22,upperD*.48),metalDark,-.35,h+1.32,0);
  }
- const p=routeSide(s,side,12.5+((style%3)*1.1));g.position.set(p.x,0,p.z);g.rotation.y=routeHeading(s);
+ if(kind===1){
+  // Retail canopy and upper sign frame.
+  add(new THREE.BoxGeometry(w+1.5,.22,d+1.25),shopColors[1],0,3.02,0);
+ }
+ const p=routeSide(s,side,13.8+((style%3)*1.4));g.position.set(p.x,0,p.z);g.rotation.y=routeHeading(s);
  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});placeholderBuildings.add(g);
 }
 const colors=[0xd6c9b4,0xc4d0ca,0xd1b9a5,0xb7c7c5,0xe0d9c9,0xc9bda8,0xb6b9b2];
-for(let s=70,i=0;s<routeMeters;s+=138,i++){
+for(let s=65,i=0;s<routeMeters;s+=118,i++){
  const t=s/routeMeters;if(t>.57&&t<.72)continue;
  const auto=t>.24&&t<.36,school=t>.12&&t<.23;
- building(-1,s,10+(i%3)*1.2,school?9:6.2+(i%4)*1.05,13,auto?0xb7a58f:colors[i%7],i);
- building(1,s-42,10+(i%2)*1.5,school?8:6.5+(i%3)*.8,13,colors[(i+2)%7],i+1);
+ const h1=school?11:9.5+(i%4)*1.8,h2=school?10:8.5+(i%3)*1.9;
+ building(-1,s,12+(i%3)*1.8,h1,15,auto?0xb7a58f:colors[i%7],i);
+ building(1,s-48,11+(i%2)*2.2,h2,14,colors[(i+2)%7],i+1);
 }
 scene.add(placeholderBuildings);
 // Denser layered greenery: varied tree silhouettes plus low shrubs along both sidewalks.
