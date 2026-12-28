@@ -134,103 +134,96 @@ function makeRibbon(width,y,material,offset=0,segments=700){
 makeRibbon(10,.035,asphalt);makeRibbon(.22,.045,edge,5.12);makeRibbon(.22,.045,edge,-5.12);makeRibbon(3,-.005,concrete,7.15);makeRibbon(3,-.005,concrete,-7.15);
 // Continuous center marking uses one mesh instead of hundreds of tiny draw calls.
 makeRibbon(.13,.055,line,0,700);
-// Richer roadside architecture: layered facades, framed glazing, balconies and roof details.
+// Roadside architecture: stronger, clearly visible windows, doors, shopfronts and facade trim.
 const placeholderBuildings=new THREE.Group();
-const facadeTrim=mat(0xe5dfd2), darkGlass=mat(0x45636a,.28), balconyMat=mat(0x59635d), roofMat=mat(0x555b56), signMat=mat(0x315c52);
+const facadeTrim=mat(0xe9e2d3), darkGlass=mat(0x31515b,.22), balconyMat=mat(0x46514d), roofMat=mat(0x555b56), signMat=mat(0x315c52);
+const windowFrame=mat(0xf0e9dc), doorMat=mat(0x34494b,.3), awningMats=[mat(0x315c52),mat(0xb66b4b),mat(0xd2b77c)];
 function building(side,s,w,h,d,color,style=0){
- const g=new THREE.Group();
- const bodyMat=mat(color,.92), body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),bodyMat);
- body.position.y=h/2;g.add(body);
- const plinth=new THREE.Mesh(new THREE.BoxGeometry(w+.12,.42,d+.12),mat(0x777a70));
- plinth.position.y=.21;g.add(plinth);
- const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.42,.22,d+.42),roofMat);
- roof.position.y=h+.11;g.add(roof);
- const floors=Math.max(1,Math.floor((h-.7)/3.05));
- const columns=Math.max(2,Math.floor(d/3.1));
+ const g=new THREE.Group(),bodyMat=mat(color,.9);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),bodyMat);body.position.y=h/2;g.add(body);
+ const plinth=new THREE.Mesh(new THREE.BoxGeometry(w+.18,.38,d+.18),mat(0x777a70));plinth.position.y=.19;g.add(plinth);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.38,.2,d+.38),roofMat);roof.position.y=h+.1;g.add(roof);
+ const floors=Math.max(1,Math.floor((h-.5)/2.85)),columns=Math.max(3,Math.floor(d/2.55));
  for(let floor=0;floor<floors;floor++){
-  const yy=1.15+floor*3.05;
+  const yy=1.05+floor*2.85;
   for(let col=0;col<columns;col++){
-   const zz=-d/2+1.35+col*((d-2.7)/Math.max(1,columns-1));
-   const frame=new THREE.Mesh(new THREE.BoxGeometry(.13,1.55,1.48),facadeTrim);
-   frame.position.set(side*(w/2+.045),yy,zz);g.add(frame);
-   const pane=new THREE.Mesh(new THREE.BoxGeometry(.055,1.27,1.2),darkGlass);
-   pane.position.set(side*(w/2+.12),yy,zz);g.add(pane);
-   const sill=new THREE.Mesh(new THREE.BoxGeometry(.24,.12,1.62),facadeTrim);
-   sill.position.set(side*(w/2+.13),yy-.83,zz);g.add(sill);
+   const zz=-d/2+1.15+col*((d-2.3)/Math.max(1,columns-1)),fw=1.22,fh=1.62;
+   const frame=new THREE.Mesh(new THREE.BoxGeometry(.18,fh+.22,fw+.22),windowFrame);frame.position.set(side*(w/2+.07),yy,zz);g.add(frame);
+   const pane=new THREE.Mesh(new THREE.BoxGeometry(.075,fh,fw),darkGlass);pane.position.set(side*(w/2+.17),yy,zz);g.add(pane);
+   const mullion=new THREE.Mesh(new THREE.BoxGeometry(.09,fh,.075),windowFrame);mullion.position.set(side*(w/2+.22),yy,zz);g.add(mullion);
+   const sill=new THREE.Mesh(new THREE.BoxGeometry(.3,.13,fw+.42),facadeTrim);sill.position.set(side*(w/2+.2),yy-.91,zz);g.add(sill);
    if(style%3===0&&floor>0){
-    const balcony=new THREE.Mesh(new THREE.BoxGeometry(.72,.08,1.7),concrete);
-    balcony.position.set(side*(w/2+.38),yy-.62,zz);g.add(balcony);
-    const rail=new THREE.Mesh(new THREE.BoxGeometry(.045,.48,1.7),balconyMat);
-    rail.position.set(side*(w/2+.72),yy-.38,zz);g.add(rail);
+    const balcony=new THREE.Mesh(new THREE.BoxGeometry(.72,.09,1.62),concrete);balcony.position.set(side*(w/2+.42),yy-.65,zz);g.add(balcony);
+    const rail=new THREE.Mesh(new THREE.BoxGeometry(.06,.52,1.62),balconyMat);rail.position.set(side*(w/2+.78),yy-.39,zz);g.add(rail);
+    for(let r=-1;r<=1;r++){const baluster=new THREE.Mesh(new THREE.BoxGeometry(.045,.48,.045),balconyMat);baluster.position.set(side*(w/2+.78),yy-.39,zz+r*.48);g.add(baluster)}
    }
   }
  }
- // Ground-floor shopfront and a restrained sign fascia.
- const shop=new THREE.Mesh(new THREE.BoxGeometry(.08,1.75,d*.7),darkGlass);
- shop.position.set(side*(w/2+.08),1.35,0);g.add(shop);
- const fascia=new THREE.Mesh(new THREE.BoxGeometry(.2,.38,d*.76),signMat);
- fascia.position.set(side*(w/2+.13),2.45,0);g.add(fascia);
- // Roof parapet and small rooftop service equipment.
- const parapet=new THREE.Mesh(new THREE.BoxGeometry(w+.2,.42,.22),facadeTrim);
- parapet.position.set(0,h+.39,-d/2+.12);g.add(parapet);
- if(style%2===0){
-  const hvac=new THREE.Mesh(new THREE.BoxGeometry(1.15,.65,.9),mat(0x858b86));
-  hvac.position.set(0,h+.52,d*.2);g.add(hvac);
- }
- const p=routeSide(s,side,13+((style%3)*1.3));
- g.position.set(p.x,0,p.z);g.rotation.y=routeHeading(s);
- g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
- placeholderBuildings.add(g);
+ const shop=new THREE.Mesh(new THREE.BoxGeometry(.09,1.95,d*.72),doorMat);shop.position.set(side*(w/2+.09),1.35,0);g.add(shop);
+ const door=new THREE.Mesh(new THREE.BoxGeometry(.12,1.85,.95),mat(0x263d42,.25));door.position.set(side*(w/2+.17),1.32,-d*.29);g.add(door);
+ const handle=new THREE.Mesh(new THREE.BoxGeometry(.05,.18,.045),facadeTrim);handle.position.set(side*(w/2+.25),1.3,-d*.29+.32);g.add(handle);
+ const fascia=new THREE.Mesh(new THREE.BoxGeometry(.25,.48,d*.82),signMat);fascia.position.set(side*(w/2+.17),2.55,0);g.add(fascia);
+ const awning=new THREE.Mesh(new THREE.BoxGeometry(.75,.12,d*.78),awningMats[style%3]);awning.position.set(side*(w/2+.45),2.24,0);g.add(awning);
+ for(const z of [-d/2+.12,d/2-.12]){const parapet=new THREE.Mesh(new THREE.BoxGeometry(w+.18,.42,.2),facadeTrim);parapet.position.set(0,h+.36,z);g.add(parapet)}
+ if(style%2===0){const hvac=new THREE.Mesh(new THREE.BoxGeometry(1.25,.68,.95),mat(0x858b86));hvac.position.set(0,h+.5,d*.2);g.add(hvac)}
+ const p=routeSide(s,side,12.5+((style%3)*1.1));g.position.set(p.x,0,p.z);g.rotation.y=routeHeading(s);
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});placeholderBuildings.add(g);
 }
 const colors=[0xd6c9b4,0xc4d0ca,0xd1b9a5,0xb7c7c5,0xe0d9c9,0xc9bda8,0xb6b9b2];
-for(let s=100,i=0;s<routeMeters;s+=650,i++){
+for(let s=90,i=0;s<routeMeters;s+=430,i++){
  const t=s/routeMeters;if(t>.57&&t<.72)continue;
  const auto=t>.24&&t<.36,school=t>.12&&t<.23;
- building(-1,s,auto?8:9,school?9:5.8+(i%4)*1.15,11,auto?0xb7a58f:colors[i%7],i);
- building(1,s-13,9,school?8:6.2,12,colors[(i+2)%7],i+1);
+ building(-1,s,10,school?9:6.2+(i%4)*1.05,12,auto?0xb7a58f:colors[i%7],i);
+ building(1,s-18,10,school?8:6.5,12,colors[(i+2)%7],i+1);
 }
 scene.add(placeholderBuildings);
-// Trees use several offset foliage masses and visible branching for a less geometric canopy.
-function tree(side,s,size=1){
+// Denser layered greenery: varied tree silhouettes plus low shrubs along both sidewalks.
+const treeBark=mat(0x604735), foliageMats=[mat(0x365f43),mat(0x477451),mat(0x56845a),mat(0x668d5b),mat(0x789765)];
+function tree(side,s,size=1,variant=0){
  const g=new THREE.Group();
- const bark=new THREE.MeshStandardMaterial({color:0x604735,roughness:1});
- const foliage=[0x477451,0x56845a,0x668d5b,0x3e6848];
- const trunkMesh=new THREE.Mesh(new THREE.CylinderGeometry(.12*size,.25*size,2.8*size,7),bark);
- trunkMesh.position.y=1.4*size;g.add(trunkMesh);
- const branch=new THREE.Mesh(new THREE.CylinderGeometry(.055*size,.09*size,1.25*size,6),bark);
- branch.position.set(.28*size,2.25*size,.02);branch.rotation.z=-.48;g.add(branch);
- for(let k=0;k<4;k++){
-  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry((.82+(k%2)*.13)*size,1),mat(foliage[k]));
-  crown.position.set(((k%2)*.68-.28)*size,(2.9+(k%3)*.42)*size,(k-1.5)*.22*size);
-  crown.scale.set(1.05,.9,1);g.add(crown);
+ const trunkMesh=new THREE.Mesh(new THREE.CylinderGeometry(.11*size,.22*size,3.0*size,7),treeBark);trunkMesh.position.y=1.5*size;g.add(trunkMesh);
+ for(let b=0;b<3;b++){const branch=new THREE.Mesh(new THREE.CylinderGeometry(.035*size,.075*size,1.15*size,6),treeBark);branch.position.set((b-1)*.22*size,2.15*size,(b%2?-.16:.16)*size);branch.rotation.z=(b-1)*-.5;g.add(branch)}
+ const count=variant%2?5:6;
+ for(let k=0;k<count;k++){
+  const angle=k*Math.PI*2/count,rad=(k%2?.48:.32)*size;
+  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry((.72+(k%3)*.1)*size,1),foliageMats[(k+variant)%foliageMats.length]);
+  crown.position.set(Math.cos(angle)*rad,(2.9+(k%3)*.34)*size,Math.sin(angle)*rad);crown.scale.set(1.12,.9,1.02);g.add(crown);
  }
- const p=routeSide(s,side,9+size*.3);g.position.set(p.x,0,p.z);
- g.rotation.y=(s%17)*.08;
- g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
- scene.add(g);
+ const p=routeSide(s,side,8.8+size*.35);g.position.set(p.x,0,p.z);g.rotation.y=(s%19)*.07;
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g);
 }
-for(let s=20;s<routeMeters;s+=420){tree(-1,s,.9);tree(1,s+5,1)}
-// Street furniture: slim lamp posts, curved arms, planted hedges and occasional road signs.
-const lampMetal=mat(0x414b49,.55), lampGlow=new THREE.MeshStandardMaterial({color:0xffedc4,emissive:0x66502b});
+const shrubMats=[mat(0x416b45),mat(0x557d4d),mat(0x6a8951)];
+function shrub(side,s){
+ const g=new THREE.Group();
+ for(let i=0;i<3;i++){const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(.48+(i%2)*.12,1),shrubMats[i]);bush.position.set((i-1)*.42,.48+(i%2)*.08,0);bush.scale.set(1.25,.75,1);g.add(bush)}
+ const p=routeSide(s,side,7.3);g.position.set(p.x,0,p.z);scene.add(g);
+}
+for(let s=18,i=0;s<routeMeters;s+=92,i++){
+ tree(i%2?-1:1,s,.78+(i%4)*.1,i);
+ if(i%2===0)tree(i%2?1:-1,s+42,.68+(i%3)*.09,i+1);
+ if(i%3===0){shrub(-1,s+24);shrub(1,s+68)}
+}
+// Modern park-style lamps with tapered posts, outreach arms and broad LED heads.
+const lampMetal=mat(0x35423f,.42), lampHousing=mat(0x263431,.38), lampLens=new THREE.MeshStandardMaterial({color:0xfff0c9,emissive:0x55452a});
 function streetLamp(side,s){
  const g=new THREE.Group();
- const pole=new THREE.Mesh(new THREE.CylinderGeometry(.055,.085,6.2,8),lampMetal);pole.position.y=3.1;g.add(pole);
- const arm=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,1.45,7),lampMetal);arm.position.set(-side*.58,6.05,0);arm.rotation.z=side*.25;g.add(arm);
- const head=new THREE.Mesh(new THREE.BoxGeometry(.42,.16,.72),lampMetal);head.position.set(-side*1.22,5.95,0);g.add(head);
- const lens=new THREE.Mesh(new THREE.BoxGeometry(.3,.035,.48),lampGlow);lens.position.set(-side*1.22,5.85,0);g.add(lens);
- const p=routeSide(s,side,8.4);g.position.set(p.x,0,p.z);g.rotation.y=routeHeading(s);
- scene.add(g);
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(.2,.25,.22,12),mat(0x777b72));base.position.y=.11;g.add(base);
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.055,.12,6.0,10),lampMetal);pole.position.y=3.1;g.add(pole);
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,1.05,8),lampMetal);neck.position.set(-side*.38,6.02,0);neck.rotation.z=side*.58;g.add(neck);
+ const head=new THREE.Mesh(new THREE.BoxGeometry(.42,.17,1.12),lampHousing);head.position.set(-side*.78,6.32,0);head.rotation.z=-side*.08;g.add(head);
+ const lens=new THREE.Mesh(new THREE.BoxGeometry(.32,.035,.88),lampLens);lens.position.set(-side*.78,6.22,0);g.add(lens);
+ const rim=new THREE.Mesh(new THREE.BoxGeometry(.48,.07,1.2),lampMetal);rim.position.set(-side*.78,6.39,0);g.add(rim);
+ const p=routeSide(s,side,7.8);g.position.set(p.x,0,p.z);g.rotation.y=routeHeading(s);
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g);
 }
-for(let s=120;s<routeMeters;s+=260){streetLamp(-1,s);streetLamp(1,s+125)}
-function roadsideSign(side,s,label){
- const g=new THREE.Group();
- const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,2.3,7),lampMetal);post.position.y=1.15;g.add(post);
+for(let s=100;s<routeMeters;s+=185){streetLamp(-1,s);if(Math.floor(s/185)%2===0)streetLamp(1,s+90)}
+function roadsideSign(side,s){
+ const g=new THREE.Group(),post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,2.3,7),lampMetal);post.position.y=1.15;g.add(post);
  const board=new THREE.Mesh(new THREE.BoxGeometry(.16,.82,2.2),mat(0x315c52));board.position.set(0,2.15,0);g.add(board);
  const stripe=new THREE.Mesh(new THREE.BoxGeometry(.18,.08,1.85),facadeTrim);stripe.position.set(side*.02,2.36,0);g.add(stripe);
- const p=routeSide(s,side,8.1);g.position.set(p.x,0,p.z);g.rotation.y=routeHeading(s);
- scene.add(g);
+ const p=routeSide(s,side,8.1);g.position.set(p.x,0,p.z);g.rotation.y=routeHeading(s);scene.add(g);
 }
-for(let s=700;s<routeMeters;s+=1450)roadsideSign(s%2?1:-1,s,"BSD");
+for(let s=700;s<routeMeters;s+=1450)roadsideSign(s%2?1:-1,s);
 const trafficCars=[],carPaint=[0xe5e3dc,0x26343b,0x9a3028,0xb6b9b5,0x273f58,0xd1b16d];
 function makeTrafficCar(progress,lane,direction,color,type=0){
  const car=new THREE.Group(),bodyMat=mat(color,.48),windowMat=mat(0x526c70,.28),tireMat=mat(0x171a1b),length=type?4.25:3.65,width=type?1.82:1.72,height=type?1.25:1.05;
