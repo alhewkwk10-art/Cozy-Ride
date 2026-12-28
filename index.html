@@ -283,8 +283,9 @@ makeRibbon(.13,.055,line,0,700);
   const source=gltf.scene;source.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(source),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
   if(!Number.isFinite(size.y)||size.y<0.01){console.warn('GLB gedung memiliki ukuran tidak valid.');return;}
-  const scale=25/size.y;
-  importedBuildingSpots.filter((spot,i)=>i%3===0).forEach(spot=>{
+  importedBuildingSpots.filter((spot,i)=>i%2===0).forEach(spot=>{
+   // Vary tower height slightly so repeated model instances do not form identical rows.
+   const scale=spot.h/size.y;
    const model=source.clone(true);
    model.traverse(obj=>{if(obj.isMesh){obj.castShadow=false;obj.receiveShadow=false;obj.frustumCulled=false;}});
    model.scale.setScalar(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
