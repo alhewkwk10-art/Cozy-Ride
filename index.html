@@ -198,7 +198,7 @@ makeRibbon(.13,.055,line,0,700);
  const roofMat=mat(0x69736f),podiumMat=mat(0x777f79),accentMats=[mat(0x315c52),mat(0x8b765f),mat(0x527b7a)];
  const bodyGeo=new THREE.BoxGeometry(1,1,1),roofGeo=new THREE.BoxGeometry(1,1,1),podiumGeo=new THREE.BoxGeometry(1,1,1);
  const facadeGeo=new THREE.PlaneGeometry(1,1);
- const groups=Array.from({length:3},()=>({body:[],roof:[],podium:[],faces:[],accent:[]}));
+ const groups=Array.from({length:3},()=>({body:[],roof:[],podium:[],faces:[],accent:[],detail:[]}));
  const dummy=new THREE.Object3D();
  function push(list,pos,quat,scale,color){list.push({pos,quat,scale,color})}
  // A staggered BSD-like streetscape: glass office towers, mid-rise offices and active retail blocks.
@@ -220,6 +220,25 @@ makeRibbon(.13,.055,line,0,700);
     const fq=q.clone().multiply(normal);
     const fp=new THREE.Vector3(p.x,h/2,p.z).add(new THREE.Vector3(faceSide*(w/2+.035),0,0).applyQuaternion(q));
     push(bucket.faces,fp,fq,new THREE.Vector3(d,h,1),new THREE.Color(0xffffff));
+   }
+   // Raised facade bands and vertical fins add genuine 3D relief, not just a flat image.
+   for(const faceSide of [-1,1]){
+    const faceX=faceSide*(w/2+.16);
+    const point=(lx,ly,lz)=>new THREE.Vector3(lx,ly,lz).applyQuaternion(q).add(p);
+    const floorCount=style===0?10:style===1?6:5;
+    const floorHeight=h/floorCount;
+    for(let floor=1;floor<floorCount;floor++){
+     const y=floor*floorHeight;
+     push(bucket.detail,point(faceX,y,p.z===999?0:0),q,new THREE.Vector3(.34,.16,d+.5),new THREE.Color(style===2?0xb98558:0xaebbb6));
+    }
+    const bays=style===0?7:style===1?5:4;
+    for(let bay=0;bay<=bays;bay++){
+     const z=-d/2+bay*d/bays;
+     push(bucket.detail,point(faceX,h/2,z),q,new THREE.Vector3(.30,h-.5,.12),new THREE.Color(style===0?0x9aa9a6:0xd0d4cc));
+    }
+    if(style===2){
+     push(bucket.detail,point(faceX,3.1,0),q,new THREE.Vector3(.7,.24,d+.8),new THREE.Color(0xc18b55));
+    }
    }
    // Distinctive side fins and roof crown make silhouettes unlike plain boxes.
    if(style===0){
@@ -251,6 +270,7 @@ makeRibbon(.13,.055,line,0,700);
   makeBatch(g.podium,podiumGeo,podiumMat);
   makeBatch(g.roof,roofGeo,roofMat);
   makeBatch(g.accent,bodyGeo,accentMats[style]);
+  makeBatch(g.detail,bodyGeo,mat(style===2?0xc18b55:0xb9c3bd));
  });
 }
 // Denser layered greenery: varied tree silhouettes plus low shrubs along both sidewalks.
@@ -294,7 +314,7 @@ function streetLamp(side,s){
 }
 for(let s=100;s<routeMeters;s+=185){streetLamp(-1,s);if(Math.floor(s/185)%2===0)streetLamp(1,s+90)}
 function roadsideSign(side,s){
- const g=new THREE.Group(),post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,2.3,7),lampMetal);post.position.y=1.15;g.add(post);
+ const facadeTrim=mat(0xd2d9ce),g=new THREE.Group(),post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,2.3,7),lampMetal);post.position.y=1.15;g.add(post);
  const board=new THREE.Mesh(new THREE.BoxGeometry(.16,.82,2.2),mat(0x315c52));board.position.set(0,2.15,0);g.add(board);
  const stripe=new THREE.Mesh(new THREE.BoxGeometry(.18,.08,1.85),facadeTrim);stripe.position.set(side*.02,2.36,0);g.add(stripe);
  const p=routeSide(s,side,8.1);g.position.set(p.x,0,p.z);g.rotation.y=routeHeading(s);scene.add(g);
