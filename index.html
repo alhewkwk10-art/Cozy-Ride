@@ -153,45 +153,106 @@ makeRibbon(.13,.055,line,0,700);
   const c=document.createElement("canvas");c.width=768;c.height=1024;
   const x=c.getContext("2d"),p=palettes[style];
   x.fillStyle=p.wall;x.fillRect(0,0,c.width,c.height);
-  const floors=style===0?10:style===1?6:5,cols=style===0?7:style===1?5:4;
-  const top=style===0?46:58,groundY=850;
-  // Strong floor bands and side piers.
-  for(let f=0;f<=floors;f++){
-   const y=top+f*(groundY-top)/floors;
-   x.fillStyle=f%2?p.accent:p.frame;x.fillRect(0,y,768,13);
-   x.fillStyle="rgba(28,43,45,.16)";x.fillRect(0,y+13,768,5);
+  const floors=style===0?11:style===1?6:5,cols=style===0?8:style===1?5:4;
+  const top=style===0?42:56,groundY=842,cw=768/cols,fh=(groundY-top)/floors;
+  // Subtle facade material variation keeps large walls from looking like flat repeated tiles.
+  for(let y=0;y<groundY;y+=8){
+   x.fillStyle=y%16===0?"rgba(255,255,255,.025)":"rgba(22,39,42,.018)";
+   x.fillRect(0,y,768,4);
   }
-  for(let col=0;col<=cols;col++){
-   const xx=col*768/cols;
-   x.fillStyle=p.frame;x.fillRect(xx,top,13,groundY-top);
-   x.fillStyle="rgba(255,255,255,.23)";x.fillRect(xx+13,top,4,groundY-top);
+  // Each architectural family gets a different rhythm: curtain-wall tower,
+  // residential/office balconies, or a mixed-use commercial frontage.
+  if(style===0){
+   for(let col=0;col<=cols;col++){
+    const xx=col*cw;
+    x.fillStyle="#aebbb8";x.fillRect(xx,top,12,groundY-top);
+    x.fillStyle="rgba(240,249,245,.42)";x.fillRect(xx+12,top,3,groundY-top);
+   }
+   for(let f=0;f<=floors;f++){
+    const y=top+f*fh;
+    x.fillStyle="#aeb8b2";x.fillRect(0,y,768,9);
+    x.fillStyle="rgba(15,35,43,.24)";x.fillRect(0,y+9,768,4);
+   }
+   for(let f=0;f<floors;f++)for(let col=0;col<cols;col++){
+    const xx=col*cw+17,yy=top+f*fh+15,ww=cw-31,hh=fh-27;
+    const grad=x.createLinearGradient(xx,yy,xx+ww,yy+hh);
+    grad.addColorStop(0,"#7899a0");grad.addColorStop(.35,"#315969");grad.addColorStop(1,"#152f3c");
+    x.fillStyle=grad;x.fillRect(xx,yy,ww,hh);
+    x.fillStyle="rgba(231,246,244,.43)";x.fillRect(xx+5,yy+5,Math.max(4,ww*.1),hh-10);
+    x.fillStyle="rgba(8,24,31,.42)";x.fillRect(xx+ww*.68,yy,3,hh);
+   }
+   // Vertical fins and a recessed mechanical crown.
+   for(let col=0;col<=cols;col++){x.fillStyle="#d1d7d0";x.fillRect(col*cw-3,top,6,groundY-top)}
+   x.fillStyle="#687c7b";x.fillRect(0,0,768,top);
+   x.fillStyle="#d2d8d1";x.fillRect(0,top-7,768,8);
+   for(let col=0;col<cols;col++){x.fillStyle="#435b5d";x.fillRect(col*cw+18,8,cw-36,24)}
+  }else if(style===1){
+   for(let f=0;f<floors;f++)for(let col=0;col<cols;col++){
+    const xx=col*cw+17,yy=top+f*fh+19,ww=cw-34,hh=fh-38;
+    x.fillStyle="#284a54";x.fillRect(xx,yy,ww,hh);
+    const grad=x.createLinearGradient(xx,yy,xx+ww,yy+hh);
+    grad.addColorStop(0,"#88a8a5");grad.addColorStop(.55,"#385d65");grad.addColorStop(1,"#203d48");
+    x.fillStyle=grad;x.fillRect(xx+5,yy+5,ww-10,hh-10);
+    x.fillStyle="rgba(241,246,232,.38)";x.fillRect(xx+9,yy+7,5,hh-14);
+    // Repeating balcony slab and fine railing, characteristic of mixed-use mid-rise blocks.
+    x.fillStyle="#d5d4c9";x.fillRect(xx-8,yy+hh-2,ww+16,8);
+    x.fillStyle="#657e78";x.fillRect(xx-8,yy+hh+6,ww+16,3);
+    x.fillStyle="rgba(238,241,226,.72)";
+    for(let r=0;r<6;r++)x.fillRect(xx-5+r*(ww+10)/5,yy+hh+6,2,13);
+    x.fillStyle="rgba(52,77,70,.8)";x.fillRect(xx+ww*.72,yy+hh-19,ww*.22,15);
+   }
+   for(let f=0;f<=floors;f++){
+    const y=top+f*fh;x.fillStyle="#b9b8aa";x.fillRect(0,y,768,12);
+    x.fillStyle="rgba(255,255,255,.34)";x.fillRect(0,y,768,3);
+   }
+   for(let col=0;col<=cols;col++){x.fillStyle="#e1dfd4";x.fillRect(col*cw-5,top,10,groundY-top)}
+   x.fillStyle="#8b9b91";x.fillRect(0,0,768,top);
+   x.fillStyle="#d8d6c9";x.fillRect(0,top-8,768,9);
+  }else{
+   // Smaller commercial blocks: varied shop bays, awnings, signboards and upper-floor windows.
+   for(let f=0;f<floors;f++)for(let col=0;col<cols;col++){
+    const xx=col*cw+16,yy=top+f*fh+18,ww=cw-32,hh=fh-34;
+    x.fillStyle="#28434a";x.fillRect(xx,yy,ww,hh);
+    const grad=x.createLinearGradient(xx,yy,xx+ww,yy+hh);
+    grad.addColorStop(0,"#a1b7ad");grad.addColorStop(.45,"#426b70");grad.addColorStop(1,"#203b43");
+    x.fillStyle=grad;x.fillRect(xx+4,yy+4,ww-8,hh-8);
+    x.fillStyle="rgba(238,245,230,.45)";x.fillRect(xx+8,yy+7,5,hh-14);
+    x.fillStyle="#d3d0c3";x.fillRect(xx-5,yy+hh-2,ww+10,7);
+    if(f%2===0){x.fillStyle="#647f70";x.fillRect(xx-7,yy+hh+5,ww+14,5)}
+   }
+   for(let col=0;col<=cols;col++){x.fillStyle="#d4cbbb";x.fillRect(col*cw-6,top,12,groundY-top)}
+   for(let f=0;f<=floors;f++){const y=top+f*fh;x.fillStyle="#c7c4b6";x.fillRect(0,y,768,10)}
+   x.fillStyle="#b9b3a3";x.fillRect(0,0,768,top);
   }
-  const cw=768/cols,fh=(groundY-top)/floors;
-  for(let f=0;f<floors;f++)for(let col=0;col<cols;col++){
-   const xx=col*cw+20,yy=top+f*fh+22,ww=cw-39,hh=fh-42;
-   const grad=x.createLinearGradient(xx,yy,xx+ww,yy+hh);
-   grad.addColorStop(0,style===0?"#426b7b":"#64858a");grad.addColorStop(.55,p.glass);grad.addColorStop(1,"#142e3b");
-   x.fillStyle=grad;x.fillRect(xx,yy,ww,hh);
-   x.fillStyle="rgba(230,245,242,.42)";x.fillRect(xx+7,yy+6,Math.max(5,ww*.12),hh-12);
-   x.fillStyle="rgba(13,30,37,.55)";x.fillRect(xx+ww*.53,yy,5,hh);
-   x.fillStyle=p.frame;x.fillRect(xx-5,yy-5,ww+10,5);x.fillRect(xx-5,yy+hh,ww+10,7);
-   if(style===1&&f%2===0){x.fillStyle="#526d65";x.fillRect(xx-8,yy+hh+8,ww+16,8);x.strokeStyle="#d2d7cf";x.lineWidth=3;x.strokeRect(xx-6,yy+hh+10,ww+12,20)}
+  // Ground floor: shop glazing, doors, awnings and restrained sign panels.
+  x.fillStyle=p.ground;x.fillRect(0,groundY,768,182);
+  const bays=style===0?5:style===1?4:4,bayW=768/bays;
+  for(let col=0;col<bays;col++){
+   const xx=col*bayW+12,ww=bayW-24;
+   x.fillStyle="#172f34";x.fillRect(xx,groundY+24,ww,112);
+   const shop=x.createLinearGradient(xx,groundY+24,xx+ww,groundY+136);
+   shop.addColorStop(0,"#789d9c");shop.addColorStop(.6,"#426d70");shop.addColorStop(1,"#263f43");
+   x.fillStyle=shop;x.fillRect(xx+5,groundY+29,ww-10,102);
+   x.fillStyle="rgba(244,247,229,.42)";x.fillRect(xx+10,groundY+35,Math.max(5,ww*.13),91);
+   x.fillStyle="#24383a";x.fillRect(xx+ww*.58,groundY+29,6,102);
+   x.fillStyle="#d4d4c8";x.fillRect(xx-3,groundY+12,ww+6,8);
+   if(style===2){
+    x.fillStyle=col%2===0?"#a87950":"#426b63";x.fillRect(xx-5,groundY-18,ww+10,26);
+    x.fillStyle="#f0eadb";x.font="bold 17px sans-serif";x.textAlign="center";
+    x.fillText(col%2===0?"KULINER":"KOMERSIAL",xx+ww/2,groundY-1);
+   }
   }
-  // Ground-floor retail frontage, illuminated shop windows and broad canopy.
-  x.fillStyle=p.ground;x.fillRect(0,groundY,768,174);
-  for(let col=0;col<cols;col++){
-   const xx=col*cw+17,ww=cw-34;
-   x.fillStyle="#91b5b4";x.fillRect(xx,groundY+24,ww,104);
-   x.fillStyle="rgba(236,246,239,.5)";x.fillRect(xx+7,groundY+30,ww*.16,90);
-   x.fillStyle="#243d40";x.fillRect(xx+ww*.55,groundY+24,7,104);
+  if(style!==2){
+   x.fillStyle=style===0?"#34575a":"#647b70";x.fillRect(0,groundY-18,768,29);
+   x.fillStyle="#f0eadc";x.font="bold 21px sans-serif";x.textAlign="center";
+   x.fillText(style===0?"OFFICE  •  BSD CITY":"RESIDENCES  •  BSD CITY",384,groundY+2);
   }
-  x.fillStyle=style===2?"#bd8654":"#315c52";x.fillRect(0,groundY-13,768,24);
-  x.fillStyle="#f0eadc";x.font="bold 25px sans-serif";x.textAlign="center";
-  x.fillText(style===0?"BSD OFFICE":"BSD CITY  •  COMMERCIAL",384,groundY-27);
-  // Parapet, rooftop screen and subtle vertical architectural ribs.
-  x.fillStyle=p.frame;x.fillRect(0,0,768,35);
-  for(let i=0;i<=cols;i++){x.fillStyle="rgba(245,247,238,.48)";x.fillRect(i*cw-5,35,9,groundY-35)}
-  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());tex.needsUpdate=true;
+  // Canopy shadow, parapet cap and rooftop plant/mechanical silhouettes.
+  x.fillStyle="rgba(18,35,36,.28)";x.fillRect(0,groundY+136,768,10);
+  x.fillStyle="#d0d2c8";x.fillRect(0,0,768,12);
+  x.fillStyle="#536966";x.fillRect(0,groundY+164,768,18);
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+  tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());tex.needsUpdate=true;
   return tex;
  }
  for(let style=0;style<3;style++){
