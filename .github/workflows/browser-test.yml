@@ -71,9 +71,10 @@ jobs:
               }));
               if (!canvasInfo.width || !canvasInfo.height || !canvasInfo.rect.width || !canvasInfo.rect.height) throw new Error('Canvas 3D tidak memiliki ukuran yang valid');
               if (!canvasInfo.webgl) throw new Error('WebGL tidak tersedia pada canvas');
-              await page.screenshot({ path: 'cozy-ride-mobile.png', fullPage: true });
               await page.locator('#startRide').click();
               await page.waitForFunction(() => getComputedStyle(document.querySelector('#routeMenu')).display === 'none');
+              await page.waitForTimeout(2500);
+              await page.screenshot({ path: 'cozy-ride-mobile.png', fullPage: true });
               await page.locator('#camIn').click();
               await page.locator('#camOut').click();
               await page.locator('#camReset').click();
