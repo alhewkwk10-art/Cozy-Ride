@@ -262,7 +262,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
     bike.position.x+=Math.sin(heading)*velocity*dt;
     bike.position.z+=Math.cos(heading)*velocity*dt;
   }
- steeringPivot.rotation.y=-steer*.62;
+ steeringPivot.rotation.y=steer*.62;
  const targetLean=-steer*(Math.min(Math.abs(velocity)/5,1)*.34);
  riderLean+=(targetLean-riderLean)*Math.min(1,dt*5);
  torso.rotation.z=riderLean;headMesh.rotation.z=riderLean*.55;helmet.rotation.z=riderLean*.55;
