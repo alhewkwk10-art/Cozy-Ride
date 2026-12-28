@@ -109,11 +109,13 @@ const routeWaypoints=[[106.66528,-6.28493],[106.68329,-6.30221],[106.67952,-6.29
 const routeMeters=16300;
 // Deterministic offline route: no blocking network request, so the game starts immediately.
 const fallbackAnchors=[
- [-6.28493,106.66528],[-6.2888,106.6710],[-6.2945,106.6780],
- [-6.30221,106.68329],[-6.2990,106.6820],[-6.29528,106.67952],
- [-6.2915,106.6720],[-6.2880,106.6630],[-6.2940,106.6550],
- [-6.30022,106.65117],[-6.2960,106.6530],[-6.2900,106.6580],
- [-6.2860,106.6620],[-6.28493,106.66528]
+ // Extra intermediate waypoints create visible, flowing bends from the very start.
+ [-6.28493,106.66528],[-6.2856,106.6680],[-6.2874,106.6702],
+ [-6.2904,106.6711],[-6.2926,106.6745],[-6.2948,106.6780],
+ [-6.29528,106.67952],[-6.2992,106.6818],[-6.30221,106.68329],
+ [-6.3046,106.6790],[-6.3060,106.6730],[-6.3042,106.6660],
+ [-6.3010,106.6590],[-6.30022,106.65117],[-6.2950,106.6520],
+ [-6.2900,106.6570],[-6.2860,106.6620]
 ].map(p=>geo(p[0],p[1]));
 // Gunakan titik rute offline yang didefinisikan di atas. Tidak ada variabel rute eksternal.
 const anchors=fallbackAnchors;
@@ -122,7 +124,9 @@ const routeScale=routeMeters/routeCurve.getLength();
 function routePoint(s){const p=routeCurve.getPointAt((((s%routeMeters)+routeMeters)%routeMeters)/routeMeters);return new THREE.Vector3(p.x*routeScale,0,p.z*routeScale)}
 function routeHeading(s){const p=routePoint(s-.8),q=routePoint(s+.8);return Math.atan2(q.x-p.x,q.z-p.z)}
 function routeSide(s,side,offset){const p=routePoint(s),h=routeHeading(s);return new THREE.Vector3(p.x+Math.cos(h)*side*offset,0,p.z-Math.sin(h)*side*offset)}
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(30000,30000),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
+// Keep the terrain as a simple, stable unlit surface; this avoids startup lighting/shadow flicker on mobile.
+const terrainMat=new THREE.MeshBasicMaterial({color:0x78966b});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(30000,30000),terrainMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.frustumCulled=false;scene.add(ground);
 function makeRibbon(width,y,material,offset=0,segments=700){
  const v=[],uv=[],idx=[];for(let i=0;i<=segments;i++){const s=routeMeters*i/segments,p=routePoint(s),h=routeHeading(s),nx=Math.cos(h),nz=-Math.sin(h);v.push(p.x-nx*(width/2+offset),y,p.z-nz*(width/2+offset),p.x+nx*(width/2+offset),y,p.z+nz*(width/2+offset));uv.push(0,i/segments*routeMeters/45,1,i/segments*routeMeters/45);if(i<segments){const k=i*2;idx.push(k,k+2,k+1,k+1,k+2,k+3)}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,material);m.receiveShadow=true;scene.add(m);return m;
@@ -157,7 +161,15 @@ function makeTrafficCar(progress,lane,direction,color,type=0){
  for(const side of [-1,1]){const h=new THREE.Mesh(new THREE.BoxGeometry(.22,.13,.045),hm);h.position.set(side*.53,.78,length/2+.02);car.add(h);const t=new THREE.Mesh(new THREE.BoxGeometry(.2,.16,.045),tm);t.position.set(side*.53,.78,-length/2-.02);car.add(t)}
  car.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(car);trafficCars.push({mesh:car,progress,lane,direction,speed:6.0});
 }
-for(let i=0;i<4;i++){const dir=i%2===0?1:-1;makeTrafficCar(i*routeMeters/8,dir===1?-2.45:2.45,dir,carPaint[(i*5+i%3)%6],i%3===0?1:0)}
+// More traffic near the starting stretch, plus cars distributed around the loop.
+for(let i=0;i<6;i++){
+ const dir=i%2===0?1:-1;
+ makeTrafficCar(35+i*52,dir===1?-2.45:2.45,dir,carPaint[(i*2+1)%carPaint.length],i%3===0?1:0);
+}
+for(let i=0;i<6;i++){
+ const dir=i%2===0?1:-1,progress=routeMeters*(i+1)/6;
+ makeTrafficCar(progress,dir===1?-2.45:2.45,dir,carPaint[(i*3+2)%carPaint.length],i%3===1?1:0);
+}
 // Gravel bicycle, built from tubular frame parts and detailed wheels.
 const bike=new THREE.Group();scene.add(bike);
 const frame=mat(0x315c52,.45), dark=mat(0x202626,.65), rubber=mat(0x171b1c), metal=mat(0xb9c1bd,.35), saddleMat=mat(0x242b2a), riderMat=mat(0xd9a45b), skin=mat(0xb9825f);
@@ -245,7 +257,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   // Real steering: rotate the bicycle's travel heading, then advance its world position.
   // Previously the bike was snapped back onto the route curve every frame, cancelling turns.
   const turnRate=1.8*Math.min(Math.abs(velocity)/3,1);
-  if(Math.abs(velocity)>.05) heading-=steer*turnRate*dt*Math.sign(velocity);
+  if(Math.abs(velocity)>.05) heading+=steer*turnRate*dt*Math.sign(velocity);
   if(Math.abs(velocity)>.01){
     bike.position.x+=Math.sin(heading)*velocity*dt;
     bike.position.z+=Math.cos(heading)*velocity*dt;
