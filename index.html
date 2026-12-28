@@ -95,7 +95,7 @@ function makeRibbon(width,y,material,zStart=-225,zEnd=255,segments=240){
   const z=zStart+(zEnd-zStart)*i/segments;
   const x=routeX(z),a=routeHeading(z),nx=Math.cos(a),nz=-Math.sin(a);
   vertices.push(x-nx*width/2,y,z-nz*width/2,x+nx*width/2,y,z+nz*width/2);
-  if(i<segments){const p=i*2;indices.push(p,p+1,p+2,p+1,p+3,p+2)}
+  if(i<segments){const p=i*2;indices.push(p,p+2,p+1,p+1,p+2,p+3)}
  }
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
  const mesh=new THREE.Mesh(geo,material);mesh.receiveShadow=true;scene.add(mesh);return mesh;
