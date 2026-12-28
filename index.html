@@ -202,7 +202,8 @@ makeRibbon(.13,.055,line,0,700);
  const roofMat=mat(0x69736f),podiumMat=mat(0x777f79),accentMats=[mat(0x315c52),mat(0x8b765f),mat(0x527b7a)];
  const bodyGeo=new THREE.BoxGeometry(1,1,1),roofGeo=new THREE.BoxGeometry(1,1,1),podiumGeo=new THREE.BoxGeometry(1,1,1);
  const facadeGeo=new THREE.PlaneGeometry(1,1);
- const groups=Array.from({length:3},()=>({body:[],roof:[],podium:[],faces:[],accent:[],detail:[]}));
+ const buildingChunkSize=600,buildingChunkCount=Math.ceil(routeMeters/buildingChunkSize);
+ const groups=Array.from({length:buildingChunkCount},()=>Array.from({length:3},()=>({body:[],roof:[],podium:[],faces:[],accent:[],detail:[]})));
  const dummy=new THREE.Object3D();
  const fallbackByStyle=Array.from({length:3},()=>[]);
  const importedBuildingSpots=[];
@@ -216,7 +217,7 @@ makeRibbon(.13,.055,line,0,700);
    const d=style===0?21:style===1?18:16;
    const at=s+(side===1?56:0),p=routeSide(at,side,12.4+(i%2)*.8);
    const yaw=routeHeading(at),q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),yaw);
-   const bucket=groups[style],bodyColor=new THREE.Color(palettes[style].wall);
+   const bucket=groups[Math.min(buildingChunkCount-1,Math.floor(at/buildingChunkSize))][style],bodyColor=new THREE.Color(palettes[style].wall);
    importedBuildingSpots.push({x:p.x,z:p.z,yaw,h,style});
    push(bucket.body,new THREE.Vector3(p.x,h/2,p.z),q,new THREE.Vector3(w,h,d),bodyColor);
    push(bucket.podium,new THREE.Vector3(p.x,1.35,p.z),q,new THREE.Vector3(w+1.5,2.7,d+1.5),new THREE.Color(style===2?0x4b5550:0x737b76));
@@ -263,9 +264,9 @@ makeRibbon(.13,.055,line,0,700);
   const mesh=new THREE.InstancedMesh(geometry,material,items.length);
   items.forEach((it,n)=>{dummy.position.copy(it.pos);dummy.quaternion.copy(it.quat);dummy.scale.copy(it.scale);dummy.updateMatrix();mesh.setMatrixAt(n,dummy.matrix);if(it.color)mesh.setColorAt(n,it.color)});
   mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
-  mesh.frustumCulled=false;scene.add(mesh);return mesh;
+  mesh.computeBoundingSphere();mesh.frustumCulled=true;scene.add(mesh);return mesh;
  }
- groups.forEach((g,style)=>{
+ groups.forEach(chunk=>chunk.forEach((g,style)=>{
   // Put the facade texture directly on every vertical face of the building box.
   // This is more reliable and visible from the cyclist camera than thin overlay planes.
   const texturedBuildingMats=[
@@ -278,7 +279,7 @@ makeRibbon(.13,.055,line,0,700);
   fallbackByStyle[style].push(makeBatch(g.roof,roofGeo,roofMat));
   fallbackByStyle[style].push(makeBatch(g.accent,bodyGeo,accentMats[style]));
   fallbackByStyle[style].push(makeBatch(g.detail,bodyGeo,mat(style===2?0xc18b55:0xb9c3bd)));
- });
+ }));
  // Replace a selection of tall placeholder towers with the downloaded Sketchfab GLB.
  // Mid-rise offices and retail blocks remain as varied surrounding architecture.
  const officeLoader=new GLTFLoader();
@@ -300,31 +301,58 @@ makeRibbon(.13,.055,line,0,700);
 
 }
 // Denser layered greenery: varied tree silhouettes plus low shrubs along both sidewalks.
+// Repeated roadside trees are instanced in short route chunks: dense scenery, low draw-call count,
+// and useful frustum culling. This only replaces scenery meshes; bicycle motion stays untouched.
 const treeBark=mat(0x604735), foliageMats=[mat(0x365f43),mat(0x477451),mat(0x56845a),mat(0x668d5b),mat(0x789765)];
+const treeChunkSize=600,treeChunkCount=Math.ceil(routeMeters/treeChunkSize);
+const treeChunks=Array.from({length:treeChunkCount},()=>({trunks:[],branches:[],foliage:Array.from({length:5},()=>[])}));
+const treeTrunkGeo=new THREE.CylinderGeometry(.11,.22,3.0,7);
+const treeBranchGeo=new THREE.CylinderGeometry(.035,.075,1.15,6);
+const treeFoliageGeo=new THREE.IcosahedronGeometry(.72,0);
+const treeDummy=new THREE.Object3D(),treeQ=new THREE.Quaternion(),branchQ=new THREE.Quaternion();
+function addTreeInstance(list,pos,quat,scale){
+ treeDummy.position.copy(pos);treeDummy.quaternion.copy(quat);treeDummy.scale.copy(scale);treeDummy.updateMatrix();list.push(treeDummy.matrix.clone());
+}
 function tree(side,s,size=1,variant=0){
- const g=new THREE.Group();
- const trunkMesh=new THREE.Mesh(new THREE.CylinderGeometry(.11*size,.22*size,3.0*size,7),treeBark);trunkMesh.position.y=1.5*size;g.add(trunkMesh);
- for(let b=0;b<3;b++){const branch=new THREE.Mesh(new THREE.CylinderGeometry(.035*size,.075*size,1.15*size,6),treeBark);branch.position.set((b-1)*.22*size,2.15*size,(b%2?-.16:.16)*size);branch.rotation.z=(b-1)*-.5;g.add(branch)}
+ const p=routeSide(s,side,8.8+size*.35),yaw=(s%19)*.07,chunk=treeChunks[Math.min(treeChunkCount-1,Math.floor(s/treeChunkSize))];
+ treeQ.setFromAxisAngle(new THREE.Vector3(0,1,0),yaw);
+ addTreeInstance(chunk.trunks,new THREE.Vector3(p.x,1.5*size,p.z),treeQ,new THREE.Vector3(size,size,size));
+ for(let b=0;b<3;b++){
+  const local=new THREE.Vector3((b-1)*.22*size,2.15*size,(b%2?-.16:.16)*size).applyQuaternion(treeQ);
+  branchQ.setFromAxisAngle(new THREE.Vector3(0,0,1),(b-1)*-.5);
+  const q=treeQ.clone().multiply(branchQ);
+  addTreeInstance(chunk.branches,new THREE.Vector3(p.x+local.x,local.y,p.z+local.z),q,new THREE.Vector3(size,size,size));
+ }
  const count=variant%2?5:6;
  for(let k=0;k<count;k++){
   const angle=k*Math.PI*2/count,rad=(k%2?.48:.32)*size;
-  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry((.72+(k%3)*.1)*size,0),foliageMats[(k+variant)%foliageMats.length]);
-  crown.position.set(Math.cos(angle)*rad,(2.9+(k%3)*.34)*size,Math.sin(angle)*rad);crown.scale.set(1.12,.9,1.02);g.add(crown);
+  const local=new THREE.Vector3(Math.cos(angle)*rad,(2.9+(k%3)*.34)*size,Math.sin(angle)*rad).applyQuaternion(treeQ);
+  const scaleFactor=(.72+(k%3)*.1)*size/.72;
+  addTreeInstance(chunk.foliage[(k+variant)%foliageMats.length],new THREE.Vector3(p.x+local.x,local.y,p.z+local.z),treeQ,new THREE.Vector3(scaleFactor*1.12,scaleFactor*.9,scaleFactor*1.02));
  }
- const p=routeSide(s,side,8.8+size*.35);g.position.set(p.x,0,p.z);g.rotation.y=(s%19)*.07;
- g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g);
 }
-const shrubMats=[mat(0x416b45),mat(0x557d4d),mat(0x6a8951)];
-function shrub(side,s){
- const g=new THREE.Group();
- for(let i=0;i<3;i++){const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(.48+(i%2)*.12,1),shrubMats[i]);bush.position.set((i-1)*.42,.48+(i%2)*.08,0);bush.scale.set(1.25,.75,1);g.add(bush)}
- const p=routeSide(s,side,7.3);g.position.set(p.x,0,p.z);scene.add(g);
+function addInstancedChunk(list,geometry,material){
+ if(!list.length)return;
+ const mesh=new THREE.InstancedMesh(geometry,material,list.length);
+ list.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));
+ mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.frustumCulled=true;scene.add(mesh);
 }
 for(let s=18,i=0;s<routeMeters;s+=180,i++){
  tree(i%2?-1:1,s,.78+(i%4)*.1,i);
  if(i%3===0)tree(i%2?1:-1,s+58,.68+(i%3)*.09,i+1);
- if(i%4===0){shrub(-1,s+24);shrub(1,s+68)}
 }
+treeChunks.forEach(chunk=>{
+ addInstancedChunk(chunk.trunks,treeTrunkGeo,treeBark);
+ addInstancedChunk(chunk.branches,treeBranchGeo,treeBark);
+ chunk.foliage.forEach((items,i)=>addInstancedChunk(items,treeFoliageGeo,foliageMats[i]));
+});
+const shrubMats=[mat(0x416b45),mat(0x557d4d),mat(0x6a8951)];
+function shrub(side,s){
+ const g=new THREE.Group();
+ for(let i=0;i<3;i++){const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(.48+(i%2)*.12,0),shrubMats[i]);bush.position.set((i-1)*.42,.48+(i%2)*.08,0);bush.scale.set(1.25,.75,1);g.add(bush)}
+ const p=routeSide(s,side,7.3);g.position.set(p.x,0,p.z);scene.add(g);
+}
+for(let s=18,i=0;s<routeMeters;s+=720,i++){shrub(-1,s+24);shrub(1,s+68)}
 // Modern park-style lamps with tapered posts, outreach arms and broad LED heads.
 const lampMetal=mat(0x35423f,.42), lampHousing=mat(0x263431,.38), lampLens=new THREE.MeshStandardMaterial({color:0xfff0c9,emissive:0x55452a});
 function streetLamp(side,s){
