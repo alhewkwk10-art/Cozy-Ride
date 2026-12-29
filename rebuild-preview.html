@@ -30,5 +30,5 @@ button.active{background:#e6b35e;color:#24352c;border-color:#fff}
 <script type="module">
 import { CozyWorld } from "./src/core/Game.js";
 const game=new CozyWorld(document.getElementById("view"));
-for(const id of ["bsd","mountain"]){document.getElementById(id).addEventListener("click",()=>{game.chooseRoute(id);document.querySelectorAll(".route-card").forEach(b=>b.classList.toggle("active",b.id===id));});}
+for(const id of ["bsd","mountain"]){document.getElementById(id).addEventListener("click",()=>{game.chooseRoute(id);document.querySelectorAll(".route-card").forEach(b=>b.classList.toggle("active",b.id===id));document.getElementById("routes").style.display="none";});}
 </script></body></html>
