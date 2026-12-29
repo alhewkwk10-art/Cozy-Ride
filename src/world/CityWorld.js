@@ -1,4 +1,3 @@
-import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js";
 import * as THREE from "three";
 
 function makeFacade(style){
@@ -102,16 +101,18 @@ export function buildCity(scene,curve){
   parkedBody.instanceMatrix.needsUpdate=true;parkedCabin.instanceMatrix.needsUpdate=true;scene.add(parkedBody,parkedCabin);
   // Replace one procedural tower with the detailed, licensed Sketchfab office model.
   if(importedSpot){
-    const loader=new GLTFLoader();
-    loader.load("./assets/models/modern_office_building.glb",gltf=>{
-      const model=gltf.scene;model.updateMatrixWorld(true);
-      const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
-      if(!Number.isFinite(size.y)||size.y<.01)return;
-      const scale=importedSpot.height/size.y,holder=new THREE.Group();
-      holder.position.set(importedSpot.x,0,importedSpot.z);holder.rotation.y=importedSpot.yaw;
-      model.scale.setScalar(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
-      model.traverse(obj=>{if(obj.isMesh){obj.castShadow=false;obj.receiveShadow=false;obj.frustumCulled=true;}});
-      holder.add(model);scene.add(holder);
-    },undefined,error=>console.warn("Detailed BSD building model could not be loaded.",error));
+    import("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js").then(({GLTFLoader})=>{
+      const loader=new GLTFLoader();
+      loader.load("./assets/models/modern_office_building.glb",gltf=>{
+        const model=gltf.scene;model.updateMatrixWorld(true);
+        const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+        if(!Number.isFinite(size.y)||size.y<.01)return;
+        const scale=importedSpot.height/size.y,holder=new THREE.Group();
+        holder.position.set(importedSpot.x,0,importedSpot.z);holder.rotation.y=importedSpot.yaw;
+        model.scale.setScalar(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+        model.traverse(obj=>{if(obj.isMesh){obj.castShadow=false;obj.receiveShadow=false;obj.frustumCulled=true;}});
+        holder.add(model);scene.add(holder);
+      },undefined,error=>console.warn("Detailed BSD building model could not be loaded.",error));
+    }).catch(error=>console.warn("GLTFLoader could not be imported; procedural city buildings remain available.",error));
   }
 }
