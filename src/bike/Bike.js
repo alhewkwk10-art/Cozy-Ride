@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
 function mat(color,roughness=.72,metalness=0){return new THREE.MeshStandardMaterial({color,roughness,metalness});}
 function tube(parent,a,b,r,material,radial=10){
@@ -52,7 +54,7 @@ function disposeObject(object){
   });
 }
 
-export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
+export function createBike(scene,groundHeight=()=>0,initialType="gravel",renderer=null){
   const bike=new THREE.Group();scene.add(bike);
   const bikeVisual=new THREE.Group();bikeVisual.position.y=.085;bike.add(bikeVisual);
   const riderRoot=new THREE.Group();bike.add(riderRoot);
@@ -61,6 +63,9 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
     female:{url:"https://tevy.dev/models/cyclist/v1/lod0.glb",scale:1,hipY:.8851,bones:{spine:"spine",chest:"chest",neck:"neck",armL:"upperarm_L",forearmL:"forearm_L",armR:"upperarm_R",forearmR:"forearm_R",thighL:"thigh_L",calfL:"calf_L",footL:"foot_L",thighR:"thigh_R",calfR:"calf_R",footR:"foot_R"}}
   };
   const loader=new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const ktx2Loader=new KTX2Loader();
+  if(renderer){ktx2Loader.detectSupport(renderer);loader.setKTX2Loader(ktx2Loader);}
   let modelRoot=null,mixer=null,rideAction=null,forkNode=null,pedalNodes=null;
   let riderModel=null,riderType='male',riderBones={},riderBase={};
   let currentType=BIKE_MODELS[initialType]?initialType:"gravel";
