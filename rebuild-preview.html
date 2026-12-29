@@ -5,16 +5,16 @@
 #panel{position:fixed;top:16px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;color:#fff;text-shadow:0 2px 8px #14251d}
 .brand{font-weight:900;letter-spacing:.15em;font-size:13px}.sub{font-size:11px;opacity:.9;margin-top:3px}
 #routes{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(94%,520px);z-index:5}
-.route-card{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:142px;padding:0;overflow:hidden;text-align:left;border:1px solid #ffffff88;border-radius:18px;background:#17352c;color:#fff;box-shadow:0 8px 26px #10251e66;isolation:isolate}
-.route-card:before{content:"";position:absolute;inset:0;z-index:-2;background-size:cover;background-position:center;transition:transform .35s ease}
-.route-card:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#07130b00 8%,#07130b44 42%,#07130bef 100%)}
+.route-card{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:142px;padding:0;overflow:hidden;text-align:left;border:1px solid #ffffff88;border-radius:18px;background:transparent;color:#fff;box-shadow:0 8px 26px #10251e66;isolation:isolate}
+.route-card:before{content:"";position:absolute;inset:0;z-index:0;background-size:cover;background-position:center;transition:transform .35s ease}
+.route-card:after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,#07130b00 8%,#07130b44 42%,#07130bef 100%)}
 .route-card[data-route="bsd"]:before{background-image:url("https://images.unsplash.com/photo-1741682739833-c781518f186d?auto=format&fit=crop&w=1600&q=85");background-position:center 52%}
 .route-card[data-route="mountain"]:before{background-image:url("https://images.unsplash.com/photo-1759283795618-2758c25871d7?auto=format&fit=crop&w=1600&q=85");background-position:center 56%}
 .route-card.active{border:2px solid #f2c36d;box-shadow:0 0 0 2px #f2c36d55,0 10px 28px #10251e88}
 .route-card.active .selected{display:block}
-.route-card .selected{display:none;position:absolute;right:10px;top:10px;padding:5px 8px;border-radius:20px;background:#e7b65f;color:#25372e;font-size:9px;font-weight:900;letter-spacing:.08em}
-.route-card .route-top{position:absolute;top:10px;left:11px;padding:5px 8px;border-radius:8px;background:#10251e99;font-size:9px;letter-spacing:.12em;font-weight:900}
-.route-card .route-copy{padding:34px 12px 12px}
+.route-card .selected{display:none;position:absolute;z-index:2;right:10px;top:10px;padding:5px 8px;border-radius:20px;background:#e7b65f;color:#25372e;font-size:9px;font-weight:900;letter-spacing:.08em}
+.route-card .route-top{position:absolute;z-index:2;top:10px;left:11px;padding:5px 8px;border-radius:8px;background:#10251e99;font-size:9px;letter-spacing:.12em;font-weight:900}
+.route-card .route-copy{position:relative;z-index:2;padding:34px 12px 12px}
 .route-card strong{display:block;font-size:17px;letter-spacing:.02em}
 .route-card small{display:block;margin-top:3px;font-size:10px;line-height:1.3;color:#e4eee6}
 @media(max-width:420px){#routes{bottom:86px;gap:7px}.route-card{min-height:126px}.route-card strong{font-size:15px}.route-card small{font-size:9px}.route-card .route-copy{padding:30px 9px 10px}}
