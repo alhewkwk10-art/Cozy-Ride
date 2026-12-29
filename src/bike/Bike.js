@@ -91,10 +91,11 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
   });
 
   const loader=new GLTFLoader();
-  let modelRoot=null,mixer=null,rideAction=null,forkNode=null;
+  let modelRoot=null,mixer=null,rideAction=null,forkNode=null,pedalNodes=null;
   let currentType=BIKE_MODELS[initialType]?initialType:"gravel";
   let activeConfig=BIKE_MODELS[currentType],loadToken=0;
   let velocity=0,heading=0,ridePhase=0,riderLean=0;
+  const pedalWorld=new THREE.Vector3();
   const position=bike.position;
 
   function applyRiderFit(config){
@@ -125,6 +126,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
     bikeVisual.add(nextRoot);
     modelRoot=nextRoot;
     forkNode=modelRoot.getObjectByName("Fork")||modelRoot.getObjectByName("Front_Half");
+    pedalNodes={left:modelRoot.getObjectByName("Pedal_L"),right:modelRoot.getObjectByName("Pedal_R")};
     mixer=new THREE.AnimationMixer(modelRoot);
     const rideClip=THREE.AnimationClip.findByName(gltf.animations,"Ride Forward");
     rideAction=rideClip?mixer.clipAction(rideClip):null;
