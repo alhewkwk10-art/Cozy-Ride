@@ -73,25 +73,55 @@ export function buildCity(scene,curve){
     const p=curve.getPointAt(t),tan=curve.getTangentAt(t).normalize();
     sideVec.set(-tan.z,0,tan.x).multiplyScalar(side*offset);return new THREE.Vector3(p.x+sideVec.x,0,p.z+sideVec.z);
   }
-  // Three architectural families, instanced by type to keep the dense city lightweight.
-  const buildingGeo=new THREE.BoxGeometry(1,1,1),roofGeo=new THREE.BoxGeometry(1,.035,1);
-  const buckets=[[],[],[]],roofBuckets=[[],[],[]],dummy=new THREE.Object3D();
-  let importedSpot=null;
+  // Individually profiled buildings: podiums, recessed upper floors, balconies,
+  // roof parapets, vertical fins and rooftop equipment break up the old box silhouettes.
+  const wallMats=facadeTextures.map((map,i)=>new THREE.MeshStandardMaterial({map,roughness:i===0?.48:.78,metalness:i===0?.12:.02}));
+  const trimMat=new THREE.MeshStandardMaterial({color:0xd7d6c9,roughness:.72});
+  const darkTrim=new THREE.MeshStandardMaterial({color:0x465653,roughness:.8});
+  const glassMat=new THREE.MeshStandardMaterial({color:0x31525a,metalness:.25,roughness:.28});
+  const roofMat=new THREE.MeshStandardMaterial({color:0x737a70,roughness:.95});
+  const shopMat=new THREE.MeshStandardMaterial({color:0x354e4b,roughness:.75});
+  const addBox=(parent,mat,w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);parent.add(m);return m;};
   for(let i=0;i<46;i++){
     const t=.025+i*.0205,side=i%2===0?1:-1,style=i%3;
     const p=roadside(Math.min(.97,t),side,style===0?28:style===1?24:31);
     const h=style===0?24+(i%4)*3.5:style===1?13+(i%3)*2:9+(i%2)*1.5;
     const w=style===0?15+(i%2)*2:style===1?12:14,d=style===0?17:style===1?14:12;
-    dummy.position.set(p.x,h/2,p.z);dummy.rotation.set(0,Math.atan2(curve.getTangentAt(t).x,curve.getTangentAt(t).z),0);
-    dummy.scale.set(w,h,d);dummy.updateMatrix();
-    if(i===0)importedSpot={x:p.x,z:p.z,yaw:dummy.rotation.y,height:h};else buckets[style].push(dummy.matrix.clone());
-    dummy.position.y=h+.22;dummy.scale.set(w+1,.44,d+1);dummy.updateMatrix();roofBuckets[style].push(dummy.matrix.clone());
-  }
-  for(let style=0;style<3;style++){
-    const buildings=new THREE.InstancedMesh(buildingGeo,facadeMaterials[style],buckets[style].length);
-    buckets[style].forEach((m,i)=>buildings.setMatrixAt(i,m));buildings.instanceMatrix.needsUpdate=true;buildings.computeBoundingSphere();scene.add(buildings);
-    const roofs=new THREE.InstancedMesh(roofGeo,new THREE.MeshStandardMaterial({color:0x68736d,roughness:.9}),roofBuckets[style].length);
-    roofBuckets[style].forEach((m,i)=>roofs.setMatrixAt(i,m));roofs.instanceMatrix.needsUpdate=true;roofs.computeBoundingSphere();scene.add(roofs);
+    const yaw=Math.atan2(curve.getTangentAt(t).x,curve.getTangentAt(t).z);
+    const b=new THREE.Group();b.position.set(p.x,0,p.z);b.rotation.y=yaw;scene.add(b);
+    const podiumH=style===2?3.4:4.2;
+    addBox(b,style===2?shopMat:wallMats[style],w,podiumH,d,0,podiumH/2,0);
+    addBox(b,wallMats[style],w*.94,h-podiumH,d*.92,0,podiumH+(h-podiumH)/2,0);
+    // Floor-by-floor balcony bands on selected residential and office elevations.
+    const floors=Math.max(2,Math.floor((h-podiumH)/3.2));
+    for(let floor=1;floor<floors;floor++){
+      const y=podiumH+floor*3.15;
+      if((i+floor)%3!==0){
+        addBox(b,trimMat,w*.98,.16,d*.96,0,y,0);
+        addBox(b,trimMat,w*.88,.13,.85,0,y+.36,d*.48+.18);
+        for(let rail=-1;rail<=1;rail++)addBox(b,darkTrim,.055,.34,.055,rail*w*.28,y+.53,d*.48+.18);
+      }
+    }
+    // Deep vertical fins and a projecting entrance canopy give the facade real depth.
+    for(let fin=0;fin<3;fin++){
+      const x=(fin-1)*w*.39;
+      addBox(b,trimMat,.22,h*.82,.38,x,podiumH+(h-podiumH)*.5,d*.49);
+    }
+    addBox(b,darkTrim,w*.72,.22,.9,0,podiumH-.18,d*.52);
+    // Roof slab, parapet and compact rooftop plant equipment.
+    addBox(b,roofMat,w+1,.48,d+1,0,h+.12,0);
+    addBox(b,trimMat,w+1,.5,.22,0,h+.55,d*.5);
+    addBox(b,trimMat,.22,.5,d+1,-w*.5,h+.55,0);
+    addBox(b,trimMat,.22,.5,d+1,w*.5,h+.55,0);
+    addBox(b,darkTrim,w*.24,.85,d*.22,w*.22,h+.78,-d*.18);
+    if(style===0){addBox(b,roofMat,w*.2,.65,d*.18,-w*.22,h+.68,-d*.18);}
+    // Ground-floor glazing and columns, visible from the boulevard.
+    for(let bay=0;bay<4;bay++){
+      const x=(bay-1.5)*w*.21;
+      addBox(b,glassMat,w*.17,podiumH*.55,.09,x,podiumH*.48,d*.505);
+      addBox(b,trimMat,.12,podiumH*.62,.16,x-w*.095,podiumH*.48,d*.52);
+    }
+    if(i===0)importedSpot={x:p.x,z:p.z,yaw,height:h};
   }
   // A second, lower row of homes and shopfronts adds depth behind the main boulevard buildings.
   const lowGeo=new THREE.BoxGeometry(1,1,1),lowMat=[0,1,2].map(i=>new THREE.MeshStandardMaterial({map:makeHomeFacade(i),roughness:.86}));
