@@ -3,7 +3,7 @@ import { ROUTES } from "../world/RouteCatalog.js";
 import { buildRoad } from "../world/RoadSystem.js";
 import { buildCity } from "../world/CityWorld.js";
 import { buildMountain, terrainHeight } from "../world/MountainWorld.js";
-import { createBike } from "../bike/Bike.js?v=20261229-cyclist-avatars";
+import { createBike } from "../bike/Bike.js?v=20261229-cyclist-avatars-ktx2";
 import { createTraffic } from "../world/Traffic.js";
 
 export class CozyWorld {
@@ -119,7 +119,7 @@ export class CozyWorld {
       for(const p of mountainRoadSamples){const dx=x-p.x,dz=z-p.z,d=dx*dx+dz*dz;if(d<best){best=d;roadY=p.y;}}
       return roadY-.05;
     };
-    this.bike=createBike(this.scene,ground);
+    this.bike=createBike(this.scene,ground,"gravel",this.renderer);
     this.bike.bike.position.set(start.x,ground(start.x,start.z),start.z);
     this.bike.setHeading(Math.atan2(tan.x,tan.z));
     this.camera.position.set(start.x-tan.x*7,6.5,start.z-tan.z*7);
