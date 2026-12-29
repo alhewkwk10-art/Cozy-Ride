@@ -495,7 +495,7 @@ function addTreeInstance(list,pos,quat,scale){
  treeDummy.position.copy(pos);treeDummy.quaternion.copy(quat);treeDummy.scale.copy(scale);treeDummy.updateMatrix();list.push(treeDummy.matrix.clone());
 }
 function tree(side,s,size=1,variant=0){
- const p=routeSide(s,side,8.8+size*.35),yaw=(s%19)*.07,chunk=treeChunks[Math.min(treeChunkCount-1,Math.floor(s/treeChunkSize))];
+ const p=routeSide(s,side,11.15+size*.35),yaw=(s%19)*.07,chunk=treeChunks[Math.min(treeChunkCount-1,Math.floor(s/treeChunkSize))];
  treeQ.setFromAxisAngle(new THREE.Vector3(0,1,0),yaw);
  addTreeInstance(chunk.trunks,new THREE.Vector3(p.x,1.5*size,p.z),treeQ,new THREE.Vector3(size,size,size));
  for(let b=0;b<3;b++){
@@ -531,7 +531,7 @@ const shrubMats=[mat(0x416b45),mat(0x557d4d),mat(0x6a8951)];
 function shrub(side,s){
  const g=new THREE.Group();
  for(let i=0;i<3;i++){const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(.48+(i%2)*.12,0),shrubMats[i]);bush.position.set((i-1)*.42,.48+(i%2)*.08,0);bush.scale.set(1.25,.75,1);g.add(bush)}
- const p=routeSide(s,side,7.3);g.position.set(p.x,0,p.z);scene.add(g);
+ const p=routeSide(s,side,10.15);g.position.set(p.x,0,p.z);scene.add(g);
 }
 for(let s=18,i=0;s<routeMeters;s+=520,i++){shrub(-1,s+24);shrub(1,s+68)}
 // Modern park-style lamps with tapered posts, outreach arms and broad LED heads.
@@ -544,7 +544,7 @@ function streetLamp(side,s){
  const head=new THREE.Mesh(new THREE.BoxGeometry(.42,.17,1.12),lampHousing);head.position.set(-side*.78,6.32,0);head.rotation.z=-side*.08;g.add(head);
  const lens=new THREE.Mesh(new THREE.BoxGeometry(.32,.035,.88),lampLens);lens.position.set(-side*.78,6.22,0);g.add(lens);
  const rim=new THREE.Mesh(new THREE.BoxGeometry(.48,.07,1.2),lampMetal);rim.position.set(-side*.78,6.39,0);g.add(rim);
- const p=routeSide(s,side,7.8);g.position.set(p.x,0,p.z);g.rotation.y=routeHeading(s);
+ const p=routeSide(s,side,10.75);g.position.set(p.x,0,p.z);g.rotation.y=routeHeading(s);
  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g);
 }
 for(let s=100;s<routeMeters;s+=220){streetLamp(-1,s);streetLamp(1,s+110)}
@@ -552,7 +552,7 @@ function roadsideSign(side,s){
  const facadeTrim=mat(0xd2d9ce),g=new THREE.Group(),post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,2.3,7),lampMetal);post.position.y=1.15;g.add(post);
  const board=new THREE.Mesh(new THREE.BoxGeometry(.16,.82,2.2),mat(0x315c52));board.position.set(0,2.15,0);g.add(board);
  const stripe=new THREE.Mesh(new THREE.BoxGeometry(.18,.08,1.85),facadeTrim);stripe.position.set(side*.02,2.36,0);g.add(stripe);
- const p=routeSide(s,side,8.1);g.position.set(p.x,0,p.z);g.rotation.y=routeHeading(s);scene.add(g);
+ const p=routeSide(s,side,11.2);g.position.set(p.x,0,p.z);g.rotation.y=routeHeading(s);scene.add(g);
 }
 for(let s=700;s<routeMeters;s+=1450)roadsideSign(s%2?1:-1,s);
 const trafficCars=[],carPaint=[0xe5e3dc,0x26343b,0x9a3028,0xb6b9b5,0x273f58,0xd1b16d];
