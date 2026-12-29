@@ -6,11 +6,35 @@ export const terrainHeight=(x,z)=>{
   return base+peak(-230,-360,145,190,27)+peak(230,-510,175,210,34)+peak(-420,-650,190,170,43)+peak(410,-220,160,180,25);
 };
 
+function makeTerrainTexture(){
+  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=512;
+  const ctx=canvas.getContext("2d"),img=ctx.createImageData(512,512);
+  let seed=81273;
+  const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+  for(let y=0;y<512;y++)for(let x=0;x<512;x++){
+    const i=(y*512+x)*4,n=(rand()-.5)*30,patch=Math.sin(x*.035)*4+Math.cos(y*.027)*5;
+    img.data[i]=Math.max(0,Math.min(255,104+n+patch));
+    img.data[i+1]=Math.max(0,Math.min(255,125+n+patch));
+    img.data[i+2]=Math.max(0,Math.min(255,79+n*.65));
+    img.data[i+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+  // Fine grass blades and scattered earth flecks.
+  for(let i=0;i<5200;i++){
+    const x=rand()*512,y=rand()*512;
+    ctx.strokeStyle=rand()>.5?"rgba(39,75,42,.22)":"rgba(211,194,143,.18)";
+    ctx.lineWidth=.5+rand();ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*3,y-1-rand()*4);ctx.stroke();
+  }
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(9,9);texture.anisotropy=4;
+  return texture;
+}
+
 export function buildMountain(scene){
   const size=1500,div=220,g=new THREE.PlaneGeometry(size,size,div,div),p=g.attributes.position;
   for(let i=0;i<p.count;i++){const x=p.getX(i),z=-p.getY(i);p.setZ(i,terrainHeight(x,z));}
   g.rotateX(-Math.PI/2);g.computeVertexNormals();
-  const terrainMat=new THREE.MeshStandardMaterial({color:0x7c9868,roughness:1});
+  const terrainMat=new THREE.MeshStandardMaterial({map:makeTerrainTexture(),color:0xd4dfc9,roughness:1});
   const terrain=new THREE.Mesh(g,terrainMat);terrain.position.y=-.05;terrain.receiveShadow=true;scene.add(terrain);
 
   // Layered pine silhouettes create fuller forest crowns without adding many draw calls.
