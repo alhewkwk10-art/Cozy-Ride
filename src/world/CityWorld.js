@@ -42,6 +42,27 @@ function makeFacade(style){
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;return texture;
 }
 
+function makeHomeFacade(style){
+  const canvas=document.createElement("canvas");canvas.width=256;canvas.height=256;
+  const ctx=canvas.getContext("2d");
+  const walls=["#d9d1bf","#c5d0c9","#d0bfa8"],glass=["#36535a","#294954","#4a5d60"];
+  ctx.fillStyle=walls[style];ctx.fillRect(0,0,256,256);
+  ctx.fillStyle=style===2?"#536c58":"#eee8d8";ctx.fillRect(0,184,256,72);
+  for(let row=0;row<2;row++)for(let col=0;col<3;col++){
+    const x=20+col*78,y=28+row*74;
+    ctx.fillStyle="#f1e9d8";ctx.fillRect(x-4,y-4,54,48);
+    ctx.fillStyle=glass[style];ctx.fillRect(x,y,46,40);
+    ctx.fillStyle="rgba(255,255,255,.4)";ctx.fillRect(x+5,y+4,5,32);
+    ctx.fillStyle="#6f7770";ctx.fillRect(x-6,y+42,58,5);
+  }
+  ctx.fillStyle="#544b3d";ctx.fillRect(102,190,48,66);
+  if(style===2){
+    ctx.fillStyle="#a65e3d";ctx.fillRect(0,176,256,12);
+    ctx.fillStyle="#f4d6a3";ctx.font="bold 15px sans-serif";ctx.textAlign="center";ctx.fillText("TOKO",128,168);
+  }
+  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;return tex;
+}
+
 export function buildCity(scene,curve){
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(1800,1800),new THREE.MeshStandardMaterial({map:makeCityGroundTexture(),color:0xd4ddc8,roughness:1}));
   ground.rotation.x=-Math.PI/2;ground.position.y=-.16;scene.add(ground);
@@ -73,7 +94,7 @@ export function buildCity(scene,curve){
     roofBuckets[style].forEach((m,i)=>roofs.setMatrixAt(i,m));roofs.instanceMatrix.needsUpdate=true;roofs.computeBoundingSphere();scene.add(roofs);
   }
   // A second, lower row of homes and shopfronts adds depth behind the main boulevard buildings.
-  const lowGeo=new THREE.BoxGeometry(1,1,1),lowMat=[0xe2ded2,0xc8d4ce,0xd4c8b6].map(color=>new THREE.MeshStandardMaterial({color,roughness:.9}));
+  const lowGeo=new THREE.BoxGeometry(1,1,1),lowMat=[0,1,2].map(i=>new THREE.MeshStandardMaterial({map:makeHomeFacade(i),roughness:.86}));
   const homes=[[],[],[]];
   for(let i=0;i<38;i++){
     const t=.03+i*.024,side=i%2===0?-1:1,style=i%3,p=roadside(Math.min(.96,t),side,style===2?39:36);
@@ -112,6 +133,25 @@ export function buildCity(scene,curve){
     dummy.position.set(p.x,1.18,p.z-.1);dummy.scale.set(1.4,1,1.7);dummy.updateMatrix();parkedCabin.setMatrixAt(i,dummy.matrix);
   }
   parkedBody.instanceMatrix.needsUpdate=true;parkedCabin.instanceMatrix.needsUpdate=true;scene.add(parkedBody,parkedCabin);
+  // Low hedges and planted medians soften the hard edges of the boulevard.
+  const hedgeMat=[0x426d43,0x557b48].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
+  const hedges=hedgeMat.map(m=>new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.1,1),m,90));
+  let hedgeN=0;
+  for(let i=0;i<45;i++)for(const side of [-1,1]){
+    const t=Math.min(.98,.035+i*.0205),p=roadside(t,side,8.9);
+    dummy.position.set(p.x,.62,p.z);dummy.scale.set(1.45,.58,.8);dummy.rotation.set(0,(i%4)*.3,0);dummy.updateMatrix();
+    hedges[i%2].setMatrixAt(hedgeN++,dummy.matrix);
+  }
+  hedges.forEach(mesh=>{mesh.count=Math.ceil(hedgeN/2);mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh);});
+  // Compact roadside signboards and bus-stop markers for a more lived-in city feel.
+  const signPosts=new THREE.InstancedMesh(new THREE.CylinderGeometry(.045,.06,2.2,6),lampMetal,12);
+  const signBoards=new THREE.InstancedMesh(new THREE.BoxGeometry(1.25,.62,.09),new THREE.MeshStandardMaterial({color:0x28634c,roughness:.75}),12);
+  for(let i=0;i<6;i++)for(const side of [-1,1]){
+    const t=.09+i*.145,p=roadside(Math.min(.97,t),side,9.4),idx=i*2+(side>0?1:0);
+    dummy.position.set(p.x,1.1,p.z);dummy.rotation.set(0,Math.atan2(curve.getTangentAt(t).x,curve.getTangentAt(t).z),0);dummy.scale.set(1,1,1);dummy.updateMatrix();signPosts.setMatrixAt(idx,dummy.matrix);
+    dummy.position.set(p.x,2.05,p.z);dummy.scale.set(1,1,1);dummy.updateMatrix();signBoards.setMatrixAt(idx,dummy.matrix);
+  }
+  signPosts.instanceMatrix.needsUpdate=true;signBoards.instanceMatrix.needsUpdate=true;scene.add(signPosts,signBoards);
   // Replace one procedural tower with the detailed, licensed Sketchfab office model.
   if(importedSpot){
     import("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js").then(({GLTFLoader})=>{
