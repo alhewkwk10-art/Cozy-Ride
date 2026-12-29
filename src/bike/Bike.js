@@ -64,7 +64,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
   // Rider arms follow the selected model's real handlebar pivot.
   const steeringPivot=new THREE.Group();bike.add(steeringPivot);
   for(const side of [-1,1]){
-    const shoulder=[side*.15,.42,-.42],elbow=[side*.27,.18,-.18],hand=[side*.31,0,0];
+    const shoulder=[side*.15,.30,-.42],elbow=[side*.27,.13,-.18],hand=[side*.31,0,0];
     tube(steeringPivot,shoulder,elbow,.065,riderMat);
     tube(steeringPivot,elbow,hand,.052,riderMat);
     const glove=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),dark);
@@ -77,7 +77,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
   for(const side of [-1,1]){
     const legGroup=new THREE.Group();bike.add(legGroup);
     const upper=tube(legGroup,[0,0,0],[0,-.38,.12],.095,dark);
-    const lower=tube(legGroup,[0,-.38,.12],[0,-.70,.10],.065,dark);
+    const lower=tube(legGroup,[0,-.38,.12],[0,-.72,.10],.065,dark);
     const shoe=new THREE.Mesh(new THREE.BoxGeometry(.13,.10,.24),dark);
     legGroup.add(shoe);
     riderLegs.push({group:legGroup,side,upper,lower,shoe});
@@ -95,8 +95,8 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
   const position=bike.position;
 
   function applyRiderFit(config){
-    const hipY=config.saddleY+.12;
-    riderBody.position.y=hipY-1.35;
+    const hipY=config.saddleY+.035;
+    riderBody.position.y=-.5;
     steeringPivot.position.set(0,config.handleY+.085,config.handleZ);
     riderLegs.forEach(leg=>leg.group.position.set(leg.side*.11,hipY,config.saddleZ+.09));
   }
@@ -175,7 +175,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
     }else ridePhase+=velocity>.25?dt*(2.2+velocity*.65):0;
 
     const config=activeConfig;
-    const hipY=config.saddleY+.12;
+    const hipY=config.saddleY+.035;
     riderLegs.forEach(leg=>{
       const phase=ridePhase+(leg.side<0?Math.PI:0);
       const pedalBike=[
