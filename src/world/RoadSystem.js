@@ -1,5 +1,24 @@
 import * as THREE from "three";
 
+function makeAsphaltTexture(){
+  const canvas=document.createElement("canvas");canvas.width=256;canvas.height=256;
+  const ctx=canvas.getContext("2d"),img=ctx.createImageData(256,256);
+  let seed=44291;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+  for(let i=0;i<256*256;i++){
+    const n=(rand()-.5)*34,v=58+n;
+    img.data[i*4]=v;img.data[i*4+1]=v+2;img.data[i*4+2]=v+3;img.data[i*4+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+  for(let i=0;i<2400;i++){
+    const x=rand()*256,y=rand()*256;
+    ctx.fillStyle=rand()>.5?"rgba(12,16,17,.22)":"rgba(166,169,160,.16)";
+    ctx.fillRect(x,y,.6+rand()*1.4,.6+rand()*1.4);
+  }
+  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(1,26);tex.anisotropy=4;
+  return tex;
+}
+
 function ribbon(curve,width,material,yOffset=0,segments=420,lateralOffset=0){
   const positions=[],uvs=[],indices=[];
   for(let i=0;i<=segments;i++){
@@ -17,7 +36,7 @@ function ribbon(curve,width,material,yOffset=0,segments=420,lateralOffset=0){
 
 export function buildRoad(scene,points,options={}){
   const curve=new THREE.CatmullRomCurve3(points.map(p=>p&&p.isVector3?p.clone():new THREE.Vector3(...p)),false,"centripetal",.35);
-  const asphalt=new THREE.MeshStandardMaterial({color:0x343a3b,roughness:.96});
+  const asphalt=new THREE.MeshStandardMaterial({map:makeAsphaltTexture(),color:0xc3c6c5,roughness:.96});
   const white=new THREE.MeshStandardMaterial({color:0xf4f1e6,roughness:.82});
   const yellow=new THREE.MeshStandardMaterial({color:0xf0c447,roughness:.82});
   const width=options.width??12.5,segments=options.segments??420;
