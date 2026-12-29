@@ -1,3 +1,4 @@
+import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js";
 import * as THREE from "three";
 
 function makeFacade(style){
@@ -42,13 +43,15 @@ export function buildCity(scene,curve){
   // Three architectural families, instanced by type to keep the dense city lightweight.
   const buildingGeo=new THREE.BoxGeometry(1,1,1),roofGeo=new THREE.BoxGeometry(1,.035,1);
   const buckets=[[],[],[]],roofBuckets=[[],[],[]],dummy=new THREE.Object3D();
+  let importedSpot=null;
   for(let i=0;i<46;i++){
     const t=.025+i*.0205,side=i%2===0?1:-1,style=i%3;
     const p=roadside(Math.min(.97,t),side,style===0?28:style===1?24:31);
     const h=style===0?24+(i%4)*3.5:style===1?13+(i%3)*2:9+(i%2)*1.5;
     const w=style===0?15+(i%2)*2:style===1?12:14,d=style===0?17:style===1?14:12;
     dummy.position.set(p.x,h/2,p.z);dummy.rotation.set(0,Math.atan2(curve.getTangentAt(t).x,curve.getTangentAt(t).z),0);
-    dummy.scale.set(w,h,d);dummy.updateMatrix();buckets[style].push(dummy.matrix.clone());
+    dummy.scale.set(w,h,d);dummy.updateMatrix();
+    if(i===0)importedSpot={x:p.x,z:p.z,yaw:dummy.rotation.y,height:h};else buckets[style].push(dummy.matrix.clone());
     dummy.position.y=h+.22;dummy.scale.set(w+1,.44,d+1);dummy.updateMatrix();roofBuckets[style].push(dummy.matrix.clone());
   }
   for(let style=0;style<3;style++){
@@ -97,4 +100,18 @@ export function buildCity(scene,curve){
     dummy.position.set(p.x,1.18,p.z-.1);dummy.scale.set(1.4,1,1.7);dummy.updateMatrix();parkedCabin.setMatrixAt(i,dummy.matrix);
   }
   parkedBody.instanceMatrix.needsUpdate=true;parkedCabin.instanceMatrix.needsUpdate=true;scene.add(parkedBody,parkedCabin);
+  // Replace one procedural tower with the detailed, licensed Sketchfab office model.
+  if(importedSpot){
+    const loader=new GLTFLoader();
+    loader.load("./assets/models/modern_office_building.glb",gltf=>{
+      const model=gltf.scene;model.updateMatrixWorld(true);
+      const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+      if(!Number.isFinite(size.y)||size.y<.01)return;
+      const scale=importedSpot.height/size.y,holder=new THREE.Group();
+      holder.position.set(importedSpot.x,0,importedSpot.z);holder.rotation.y=importedSpot.yaw;
+      model.scale.setScalar(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+      model.traverse(obj=>{if(obj.isMesh){obj.castShadow=false;obj.receiveShadow=false;obj.frustumCulled=true;}});
+      holder.add(model);scene.add(holder);
+    },undefined,error=>console.warn("Detailed BSD building model could not be loaded.",error));
+  }
 }
