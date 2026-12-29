@@ -38,7 +38,7 @@ export function buildMountain(scene){
   // Natural rock clusters at the forest edge.
   const rocks=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:0x77796e,roughness:1}),180);
   for(let i=0;i<180;i++){
-    const x=Math.sin(i*12.9898)*310,z=-25-(i*3.45%620),y=terrainHeight(x,z);
+    const wave=Math.sin(i*12.9898),x=Math.sign(wave)*(130+Math.abs(wave)*160),z=-25-(i*3.45%620),y=terrainHeight(x,z);
     o.position.set(x,y+.25,z);o.rotation.set(i*.13,i*.41,i*.08);
     o.scale.set(.45+(i%4)*.18,.3+(i%3)*.12,.4+(i%5)*.13);o.updateMatrix();rocks.setMatrixAt(i,o.matrix);
   }
