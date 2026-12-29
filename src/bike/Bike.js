@@ -195,14 +195,15 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
         const data=riderLegData[side];if(!data)return;
         const pedalName=side==="L"?"right":"left";
         const pedalNode=pedalNodes?.[pedalName];
-        let targetBike;
+        let targetWorld;
         if(pedalNode){
-          const wp=pedalNode.getWorldPosition(new THREE.Vector3());bike.worldToLocal(wp);targetBike=wp;
+          targetWorld=pedalNode.getWorldPosition(new THREE.Vector3());
         }else{
           const phase=ridePhase+phaseOffset;
-          targetBike=new THREE.Vector3(side==="L"?-.08:.08,config.crankY+config.pedalRadius*Math.cos(phase),config.crankZ+config.pedalRadius*Math.sin(phase));
+          const targetBike=new THREE.Vector3(side==="L"?-.08:.08,config.crankY+config.pedalRadius*Math.cos(phase),config.crankZ+config.pedalRadius*Math.sin(phase));
+          targetWorld=bike.localToWorld(targetBike);
         }
-        const target=riderRoot.worldToLocal(targetBike.clone());
+        const target=riderRoot.worldToLocal(targetWorld);
         const hip=data.upper.getWorldPosition(new THREE.Vector3());riderRoot.worldToLocal(hip);
         const delta=target.clone().sub(hip),distance=delta.length();
         if(distance<.001)return;
@@ -230,7 +231,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
       const solveArm=(side)=>{
         const data=riderArmData[side];if(!data)return;
         const targetBike=new THREE.Vector3(side==="L"?-.31:.31,config.handleY+.085,config.handleZ);
-        const target=riderRoot.worldToLocal(targetBike);
+        const target=riderRoot.worldToLocal(bike.localToWorld(targetBike));
         const shoulder=data.upper.getWorldPosition(new THREE.Vector3());riderRoot.worldToLocal(shoulder);
         const delta=target.clone().sub(shoulder),distance=delta.length();if(distance<.001)return;
         const minReach=Math.abs(data.upperLength-data.lowerLength)+.001,maxReach=data.upperLength+data.lowerLength-.002;
