@@ -3,8 +3,7 @@ import * as THREE from "three";
 function ribbon(curve,width,material,yOffset=0,segments=420,lateralOffset=0){
   const positions=[],uvs=[],indices=[];
   for(let i=0;i<=segments;i++){
-    const t=i/segments,p=curve.getPointAt(t),tangent=curve.getTangentAt(t).normalize();
-    const side=new THREE.Vector3(-tangent.z,0,tangent.x).normalize();
+    const t=i/segments,p=curve.getPointAt(t),tangent=curve.getTangentAt(t).normalize(),side=new THREE.Vector3(-tangent.z,0,tangent.x).normalize();
     for(const sign of [-1,1]){
       positions.push(p.x+side.x*(lateralOffset+width*.5*sign),p.y+yOffset,p.z+side.z*(lateralOffset+width*.5*sign));
       uvs.push(sign===-1?0:1,t*segments/24);
@@ -21,16 +20,30 @@ export function buildRoad(scene,points,options={}){
   const asphalt=new THREE.MeshStandardMaterial({color:0x343a3b,roughness:.96});
   const white=new THREE.MeshStandardMaterial({color:0xf4f1e6,roughness:.82});
   const yellow=new THREE.MeshStandardMaterial({color:0xf0c447,roughness:.82});
-  const curb=new THREE.MeshStandardMaterial({color:0xaeb0a9,roughness:.94});
-  const sidewalk=new THREE.MeshStandardMaterial({color:0xc9c8bd,roughness:1});
   const width=options.width??12.5,segments=options.segments??420;
   scene.add(ribbon(curve,width,asphalt,.035,segments));
-  for(const side of [-1,1]){
-    scene.add(ribbon(curve,.28,curb,.10,segments,side*(width*.5+.18)));
-    scene.add(ribbon(curve,2.7,sidewalk,.075,segments,side*(width*.5+1.75)));
-    scene.add(ribbon(curve,.15,white,.075,segments,side*(width*.5-.55)));
+  if(options.urban!==false){
+    const curb=new THREE.MeshStandardMaterial({color:0xaeb0a9,roughness:.94});
+    const sidewalk=new THREE.MeshStandardMaterial({color:0xc9c8bd,roughness:1});
+    for(const side of [-1,1]){
+      scene.add(ribbon(curve,.28,curb,.10,segments,side*(width*.5+.18)));
+      scene.add(ribbon(curve,2.7,sidewalk,.075,segments,side*(width*.5+1.75)));
+    }
+  }else{
+    // Mountain-route steel guardrails: two continuous rails with regularly spaced supports.
+    const steel=new THREE.MeshStandardMaterial({color:0xb8c0bf,metalness:.58,roughness:.38});
+    const posts=new THREE.InstancedMesh(new THREE.BoxGeometry(.12,.82,.14),steel,150),dummy=new THREE.Object3D();
+    let n=0;
+    for(let s=8;s<curve.getLength();s+=8)for(const side of [-1,1]){
+      const t=s/curve.getLength(),p=curve.getPointAt(t),tan=curve.getTangentAt(t),offset=side*(width*.5+.52);
+      const nx=-tan.z,nz=tan.x;
+      dummy.position.set(p.x+nx*offset,p.y+.43,p.z+nz*offset);
+      dummy.rotation.set(0,Math.atan2(tan.x,tan.z),0);dummy.scale.set(1,1,1);dummy.updateMatrix();posts.setMatrixAt(n++,dummy.matrix);
+    }
+    posts.count=n;posts.instanceMatrix.needsUpdate=true;scene.add(posts);
+    for(const side of [-1,1])scene.add(ribbon(curve,.13,steel,.82,segments,side*(width*.5+.52)));
   }
-  // Highly visible double-yellow centre lines for the BSD boulevard and mountain route.
+  for(const side of [-1,1])scene.add(ribbon(curve,.15,white,.075,segments,side*(width*.5-.55)));
   scene.add(ribbon(curve,.13,yellow,.078,segments,-.16));
   scene.add(ribbon(curve,.13,yellow,.078,segments,.16));
   return curve;
