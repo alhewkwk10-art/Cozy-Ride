@@ -229,7 +229,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
       solveLeg("L",0);solveLeg("R",Math.PI);
       const solveArm=(side)=>{
         const data=riderArmData[side];if(!data)return;
-        const targetBike=new THREE.Vector3(side==="L"?-.31:.31,config.handleY+.045,config.handleZ);
+        const targetBike=new THREE.Vector3(side==="L"?-.31:.31,config.handleY+.085,config.handleZ);
         const target=riderRoot.worldToLocal(targetBike);
         const shoulder=data.upper.getWorldPosition(new THREE.Vector3());riderRoot.worldToLocal(shoulder);
         const delta=target.clone().sub(shoulder),distance=delta.length();if(distance<.001)return;
