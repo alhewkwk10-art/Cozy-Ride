@@ -1,0 +1,61 @@
+name: Import realistic bicycle assets
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/import-bicycle-assets.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-bicycles:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Download game-ready bicycle models
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/bikes
+          curl -fL --retry 3 "https://vinish-characters.pages.dev/premium-bicycles/road-race-bike.glb" -o assets/bikes/road.glb
+          curl -fL --retry 3 "https://vinish-characters.pages.dev/premium-bicycles/gravel-touring-bike.glb" -o assets/bikes/gravel.glb
+          curl -fL --retry 3 "https://vinish-characters.pages.dev/premium-bicycles/classic-city-bike.glb" -o assets/bikes/commuter.glb
+          curl -fL --retry 3 "https://vinish-characters.pages.dev/premium-electric-cycles/folding-city-e-bike.glb" -o assets/bikes/folding.glb
+          for f in assets/bikes/*.glb; do
+            test "$(head -c 4 "$f")" = "glTF"
+            test "$(stat -c%s "$f")" -gt 1000000
+          done
+          cat > assets/bikes/ATTRIBUTION.md <<'EOF'
+          # Bicycle model attribution
+
+          These four game-ready bicycle models are by vinish.dev and are used under Creative Commons Attribution 4.0 (CC BY 4.0).
+
+          - Road Race Bike: https://vinish.dev/free-3d-models/premium-bicycles#road-race-bike
+          - Gravel Touring Bike with Bags: https://vinish.dev/free-3d-models/premium-bicycles#gravel-touring-bike
+          - Classic City Bike with Basket: https://vinish.dev/free-3d-models/premium-bicycles#classic-city-bike
+          - Folding City E-Bike: https://vinish.dev/free-3d-models/premium-electric-cycles#folding-city-e-bike
+
+          Changes: integrated into Cozy Ride and controlled by the game's riding system.
+          EOF
+
+      - name: Commit imported assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/bikes
+          if git diff --cached --quiet; then
+            echo "Assets are already up to date."
+            exit 0
+          fi
+          git commit -m "Add detailed animated bicycle models"
+          git push origin HEAD:main
