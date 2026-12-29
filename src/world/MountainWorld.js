@@ -1,10 +1,23 @@
 import * as THREE from "three";
 
 export const terrainHeight=(x,z)=>{
-  const base=2.4*Math.sin(x*.018+z*.006)+3.8*Math.sin(z*.012)+1.5*Math.cos(x*.035-z*.01);
+  const broad=2.4*Math.sin(x*.018+z*.006)+3.8*Math.sin(z*.012)+1.5*Math.cos(x*.035-z*.01);
+  const fine=0.72*Math.sin(x*.071+z*.043)*Math.cos(z*.058-x*.019)+0.38*Math.sin(x*.13+z*.11);
+  const ridge=1.1*Math.pow(Math.abs(Math.sin(x*.009+z*.004)),3);
   const peak=(cx,cz,rx,rz,h)=>h*Math.exp(-(((x-cx)/rx)**2+((z-cz)/rz)**2));
-  return base+peak(-230,-360,145,190,27)+peak(230,-510,175,210,34)+peak(-420,-650,190,170,43)+peak(410,-220,160,180,25);
+  return broad+fine+ridge+peak(-230,-360,145,190,27)+peak(230,-510,175,210,34)+peak(-420,-650,190,170,43)+peak(410,-220,160,180,25);
 };
+
+function organicPineLayer(radius,height,seed){
+  const geometry=new THREE.ConeGeometry(radius,height,9,3);
+  const p=geometry.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    const wobble=1+.075*Math.sin(seed+i*1.73)+.035*Math.cos(i*2.41);
+    p.setXYZ(i,x*wobble,y,z*wobble);
+  }
+  p.needsUpdate=true;geometry.computeVertexNormals();return geometry;
+}
 
 function makeTerrainTexture(){
   const canvas=document.createElement("canvas");canvas.width=512;canvas.height=512;
@@ -47,9 +60,9 @@ export function buildMountain(scene,roadCurve=null,roadWidth=8.5){
   const trunkMat=new THREE.MeshStandardMaterial({color:0x604a35});
   const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.15,.24,2.9,7),trunkMat,672);
   const foliage=[
-    new THREE.InstancedMesh(new THREE.ConeGeometry(1.7,3.1,8),new THREE.MeshStandardMaterial({color:0x315f3c,roughness:1}),672),
-    new THREE.InstancedMesh(new THREE.ConeGeometry(1.42,2.8,8),new THREE.MeshStandardMaterial({color:0x3d7044,roughness:1}),672),
-    new THREE.InstancedMesh(new THREE.ConeGeometry(1.12,2.4,8),new THREE.MeshStandardMaterial({color:0x477b4b,roughness:1}),672)
+    new THREE.InstancedMesh(organicPineLayer(1.7,3.1,2),new THREE.MeshStandardMaterial({color:0x315f3c,roughness:1}),672),
+    new THREE.InstancedMesh(organicPineLayer(1.42,2.8,5),new THREE.MeshStandardMaterial({color:0x3d7044,roughness:1}),672),
+    new THREE.InstancedMesh(organicPineLayer(1.12,2.4,8),new THREE.MeshStandardMaterial({color:0x477b4b,roughness:1}),672)
   ];
   const o=new THREE.Object3D();let n=0;
   for(let x=-350;x<=350;x+=25)for(let z=-650;z<=-30;z+=26){
