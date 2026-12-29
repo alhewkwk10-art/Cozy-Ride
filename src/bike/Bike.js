@@ -59,8 +59,8 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
   const bikeVisual=new THREE.Group();bikeVisual.position.y=.085;bike.add(bikeVisual);
   const riderRoot=new THREE.Group();bike.add(riderRoot);
   const RIDER_MODELS={
-    male:{url:"https://cdn.mint.gg/moving-free/v1/hyu8qj6w1pa4397i/mint-animated-road-cyclist-character.glb",scale:.95,hipY:.9107,bones:{spine:"Spine",chest:"Chest",neck:"Neck",armL:"LeftUpperArm",forearmL:"LeftLowerArm",armR:"RightUpperArm",forearmR:"RightLowerArm",thighL:"LeftUpperLeg",calfL:"LeftLowerLeg",footL:"LeftFoot",thighR:"RightUpperLeg",calfR:"RightLowerLeg",footR:"RightFoot"}},
-    female:{url:"https://tevy.dev/models/cyclist/v1/lod0.glb",scale:1,hipY:.8851,bones:{spine:"spine",chest:"chest",neck:"neck",armL:"upperarm_L",forearmL:"forearm_L",armR:"upperarm_R",forearmR:"forearm_R",thighL:"thigh_L",calfL:"calf_L",footL:"foot_L",thighR:"thigh_R",calfR:"calf_R",footR:"foot_R"}}
+    male:{url:"https://cdn.mint.gg/moving-free/v1/hyu8qj6w1pa4397i/mint-animated-road-cyclist-character.glb",scale:.95,hipY:.9107,bones:{spine:"Spine",chest:"Chest",neck:"Neck",armL:"LeftUpperArm",forearmL:"LeftLowerArm",handL:"LeftHand",armR:"RightUpperArm",forearmR:"RightLowerArm",handR:"RightHand",thighL:"LeftUpperLeg",calfL:"LeftLowerLeg",footL:"LeftFoot",thighR:"RightUpperLeg",calfR:"RightLowerLeg",footR:"RightFoot"}},
+    female:{url:"https://tevy.dev/models/cyclist/v1/lod0.glb",scale:1,hipY:.8851,bones:{spine:"spine",chest:"chest",neck:"neck",armL:"upperarm_L",forearmL:"forearm_L",handL:"hand_L",armR:"upperarm_R",forearmR:"forearm_R",handR:"hand_R",thighL:"thigh_L",calfL:"calf_L",footL:"foot_L",thighR:"thigh_R",calfR:"calf_R",footR:"foot_R"}}
   };
   const loader=new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
