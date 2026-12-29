@@ -104,7 +104,7 @@ let noiseSeed=37;const rand=()=>{noiseSeed=(noiseSeed*1664525+1013904223)>>>0;re
 for(let i=0;i<26000;i++){const v=35+Math.floor(rand()*38);asphaltCtx.fillStyle='rgba('+v+','+(v+2)+','+(v+3)+','+(0.12+rand()*.22)+')';const sz=.5+rand()*1.7;asphaltCtx.fillRect(rand()*512,rand()*512,sz,sz)}
 const asphaltTexture=new THREE.CanvasTexture(asphaltCanvas);asphaltTexture.colorSpace=THREE.SRGBColorSpace;asphaltTexture.wrapS=THREE.RepeatWrapping;asphaltTexture.wrapT=THREE.RepeatWrapping;asphaltTexture.repeat.set(5,routeTextureRepeat());
 function routeTextureRepeat(){return 1}
-const asphalt=new THREE.MeshStandardMaterial({color:0x555a5b,map:asphaltTexture,roughness:.98,side:THREE.DoubleSide});
+const asphalt=new THREE.MeshStandardMaterial({color:0x343a3b,map:asphaltTexture,roughness:.98,side:THREE.DoubleSide});
 // Approximate BSD Junction loop, anchored to public landmark coordinates and the user's Google Maps waypoint order.
 // Intermediate bends are illustrative; they are not a surveyed GPS trace.
 const origin={lat:-6.28493,lon:106.66528};
@@ -187,7 +187,16 @@ function makeDashedRoadLine(width,y,offset,dashLength=7,gapLength=6){
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();
  const mesh=new THREE.Mesh(g,line);mesh.frustumCulled=false;scene.add(mesh);return mesh;
 }
-makeDashedRoadLine(.14,.06,0,7,6);
+// High-contrast BSD-style lane guidance, raised slightly above asphalt for mobile visibility.
+const laneWhite=mat(0xf7f5e9,.72);
+const laneYellow=mat(0xf3c84b,.72);
+makeRibbon(.20,.092,laneWhite,6.15);
+makeRibbon(.20,.092,laneWhite,-6.15);
+makeDashedRoadLine(.19,.094,2.35,5.5,4.5);
+makeDashedRoadLine(.19,.094,-2.35,5.5,4.5);
+// Double yellow centre divider makes the two-way boulevard immediately readable.
+makeRibbon(.13,.096,laneYellow,.13);
+makeRibbon(.13,.096,laneYellow,-.13);
 // BSD CITY BUILDINGS — replace the old box-only buildings with textured architectural facades.
 // This section changes scenery only. Bike, rider animation, steering, camera and controls remain untouched.
 {
