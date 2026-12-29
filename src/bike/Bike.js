@@ -86,7 +86,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
       if(bone)riderBase[key]=bone.rotation.clone();
     }
     const set=(key,x=0,y=0,z=0)=>{const bone=riderBones[key],base=riderBase[key];if(bone&&base)bone.rotation.set(base.x+x,base.y+y,base.z+z);};
-    set("spine",-.34);set("chest",-.30);set("neck",.12);
+    set("spine",.34);set("chest",.30);set("neck",-.12);
 
 
   }
