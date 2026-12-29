@@ -17,9 +17,20 @@ export class CozyWorld {
     this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
     this.renderer.setSize(innerWidth,innerHeight);
     this.renderer.outputColorSpace=THREE.SRGBColorSpace;
-    this.renderer.shadowMap.enabled=false;
-    this.scene.add(new THREE.HemisphereLight(0xeaf7ff,0x64745c,2.0));
-    const sun=new THREE.DirectionalLight(0xffedcf,2.1);sun.position.set(-90,150,-80);this.scene.add(sun);
+    this.renderer.toneMapping=THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure=1.12;
+    this.renderer.shadowMap.enabled=true;
+    this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+    this.scene.add(new THREE.HemisphereLight(0xeaf5ff,0x526047,1.55));
+    const sun=new THREE.DirectionalLight(0xffedcf,2.65);
+    sun.position.set(-90,150,-80);
+    sun.castShadow=true;
+    sun.shadow.mapSize.set(1024,1024);
+    sun.shadow.camera.left=-100;sun.shadow.camera.right=100;
+    sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;
+    sun.shadow.camera.near=1;sun.shadow.camera.far=360;
+    sun.shadow.bias=-0.00018;
+    this.scene.add(sun);
     this.clock=new THREE.Clock();this.routeId=null;this.curve=null;this.bike=null;this.traffic=null;
     this.keys={go:false,brake:false,reverse:false,left:false,right:false};
     this.cameraDistance=7.2;this.cameraPitch=.22;this.cameraYaw=0;this.dragging=false;this.lastPointer={x:0,y:0};
@@ -92,7 +103,7 @@ export class CozyWorld {
     if(id==="bsd"){
       this.scene.background.set(0xa8cbd7);this.scene.fog.color.set(0xa8cbd7);this.scene.fog.near=95;this.scene.fog.far=520;
     }else{
-      this.scene.background.set(0xa9c6d0);this.scene.fog.color.set(0xa9c6d0);this.scene.fog.near=100;this.scene.fog.far=560;
+      this.scene.background.set(0xa9c6d0);this.scene.fog.color.set(0xa9c6d0);this.scene.fog.near=125;this.scene.fog.far=690;
     }
     this.curve=buildRoad(this.scene,points,{width:id==="bsd"?13.5:8.5,urban:id==="bsd"});
     if(id==="mountain")buildMountain(this.scene,this.curve,8.5);
