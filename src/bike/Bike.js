@@ -159,7 +159,6 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
     }
     bike.position.y=groundHeight(bike.position.x,bike.position.z);
     steeringPivot.rotation.y=steer*.42;
-    if(forkNode)forkNode.rotation.y=steer*.48;
     const targetLean=-steer*(Math.min(Math.abs(velocity)/5,1)*.34);
     riderLean+=(targetLean-riderLean)*Math.min(1,dt*5);
     torso.rotation.z=riderLean;
@@ -177,6 +176,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
       const duration=rideAction.getClip().duration||1;
       ridePhase=(rideAction.time/duration)*Math.PI*2;
     }else ridePhase+=velocity>.25?dt*(2.2+velocity*.65):0;
+    if(forkNode)forkNode.rotation.y=steer*.48;
 
     const config=activeConfig;
     const hipY=config.saddleY+.035;
