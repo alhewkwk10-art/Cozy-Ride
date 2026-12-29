@@ -181,14 +181,23 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
     if(forkNode)forkNode.rotation.y=steer*.48;
 
     const config=activeConfig;
-    const hipY=config.saddleY+.035;
+    const hipY=config.saddleY+.12;
+    bike.updateMatrixWorld(true);
     riderLegs.forEach(leg=>{
       const phase=ridePhase+(leg.side<0?Math.PI:0);
-      const pedalBike=[
-        leg.side*.08,
-        config.crankY+config.pedalRadius*Math.cos(phase),
-        config.crankZ+config.pedalRadius*Math.sin(phase)
-      ];
+      const pedalNode=leg.side>0?pedalNodes?.left:pedalNodes?.right;
+      let pedalBike;
+      if(pedalNode){
+        pedalNode.getWorldPosition(pedalWorld);
+        bike.worldToLocal(pedalWorld);
+        pedalBike=[pedalWorld.x,pedalWorld.y,pedalWorld.z];
+      }else{
+        pedalBike=[
+          leg.side*.08,
+          config.crankY+config.pedalRadius*Math.cos(phase),
+          config.crankZ+config.pedalRadius*Math.sin(phase)
+        ];
+      }
       const hipBike=[leg.side*.11,hipY,config.saddleZ+.09];
       const foot=[
         pedalBike[0]-hipBike[0],
