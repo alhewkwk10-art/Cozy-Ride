@@ -59,6 +59,25 @@ export function buildMountain(scene){
   trunks.count=n;trunks.instanceMatrix.needsUpdate=true;trunks.computeBoundingSphere();scene.add(trunks);
   foliage.forEach(mesh=>{mesh.count=n;mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh);});
 
+  // Broadleaf trees break up the pine silhouettes and make the mountain forest feel less uniform.
+  const broadTrunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.18,.3,3.8,7),new THREE.MeshStandardMaterial({color:0x66503a}),150);
+  const broadCrowns=[
+    new THREE.InstancedMesh(new THREE.SphereGeometry(1,7,6),new THREE.MeshStandardMaterial({color:0x456e43,roughness:1}),300),
+    new THREE.InstancedMesh(new THREE.SphereGeometry(1,7,6),new THREE.MeshStandardMaterial({color:0x5b804a,roughness:1}),300)
+  ];
+  const broadCounts=[0,0];let broadN=0;
+  for(let i=0;i<150;i++){
+    const side=i%2===0?-1:1,x=side*(95+(i*37%245)),z=-35-(i*4.1%590),y=terrainHeight(x,z),scale=.8+(i%5)*.12;
+    o.position.set(x,y+1.9,z);o.scale.set(scale,scale,scale);o.rotation.set(0,(i%9)*.31,0);o.updateMatrix();broadTrunks.setMatrixAt(broadN++,o.matrix);
+    for(let k=0;k<2;k++){
+      const ox=(k===0?-.55:.58)*scale,oy=(k===0?3.55:3.95)*scale,oz=(k===0?.1:-.18)*scale;
+      o.position.set(x+ox,y+oy,z+oz);o.scale.set(scale*(k===0?1.25:1.05),scale*(k===0?1.05:1.2),scale*(k===0?1.12:1.0));o.updateMatrix();
+      broadCrowns[k].setMatrixAt(broadCounts[k]++,o.matrix);
+    }
+  }
+  broadTrunks.instanceMatrix.needsUpdate=true;broadTrunks.computeBoundingSphere();scene.add(broadTrunks);
+  broadCrowns.forEach((mesh,i)=>{mesh.count=broadCounts[i];mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh);});
+
   // Natural rock clusters at the forest edge.
   const rocks=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:0x77796e,roughness:1}),180);
   for(let i=0;i<180;i++){
