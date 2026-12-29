@@ -79,8 +79,8 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
   const riderLegs=[];
   for(const side of [-1,1]){
     const legGroup=new THREE.Group();bike.add(legGroup);
-    const upper=tube(legGroup,[0,0,0],[0,-.38,.12],.095,dark);
-    const lower=tube(legGroup,[0,-.38,.12],[0,-.72,.10],.065,dark);
+    const upper=tube(legGroup,[0,0,0],[0,-.40,.12],.095,dark);
+    const lower=tube(legGroup,[0,-.40,.12],[0,-.80,.10],.065,dark);
     const shoe=new THREE.Mesh(new THREE.BoxGeometry(.13,.10,.24),dark);
     legGroup.add(shoe);
     riderLegs.push({group:legGroup,side,upper,lower,shoe});
@@ -98,7 +98,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
   const position=bike.position;
 
   function applyRiderFit(config){
-    const hipY=config.saddleY+.035;
+    const hipY=config.saddleY+.12;
     riderBody.position.y=-.5;
     steeringPivot.position.set(0,config.handleY+.085,config.handleZ);
     riderLegs.forEach(leg=>leg.group.position.set(leg.side*.11,hipY,config.saddleZ+.09));
