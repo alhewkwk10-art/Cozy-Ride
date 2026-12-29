@@ -1,17 +1,15 @@
 # Cozy Ride
 
-A browser-based 3D cycling game built with Three.js, focused on relaxed rides through BSD City and other Indonesian routes.
+A browser-based 3D cycling game built with Three.js, focused on relaxed rides through Indonesian routes.
 
-## Run locally
-Open `index.html` through a local static web server. The game loads Three.js and GLTFLoader from jsDelivr and serves model assets from `assets/models/`.
+## Current published game
+The existing playable version remains in `index.html` on `main`.
 
-## Repository layout
-- `index.html` — game entry point and current gameplay implementation.
-- `assets/models/` — GLB environment models used by the game or kept ready for staged integration.
-- `.github/workflows/` — automated browser smoke tests.
+## World rebuild
+The isolated `world-rebuild` branch contains the new modular environment prototype:
+- `rebuild-preview.html` — route preview entry point.
+- `src/core/` — renderer and world lifecycle.
+- `src/world/` — road, BSD City and mountain environments.
+- `REBUILD_PLAN.md` — migration plan and gameplay preservation rules.
 
-## Environment asset notes
-See [assets/models/README.md](assets/models/README.md) for model sources, licenses, and integration status.
-
-## Controls and gameplay
-The existing cycling animation, steering, and mobile controls are intentionally preserved while the environment is developed.
+The current bike, rider animation, steering and physics are intentionally kept untouched in the published version. The new environment will be integrated only after mobile testing.
