@@ -19,7 +19,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
   const bike=new THREE.Group();scene.add(bike);
   const model=new THREE.Group();bike.add(model);
   const frameMat=mat(0x315c52,.42,.22),dark=mat(0x202626,.72),rubber=mat(0x15191a,.94),metal=mat(0xb9c1bd,.32,.72),saddleMat=mat(0x202625,.62),riderMat=mat(0xd9a45b,.86),skin=mat(0xb9825f,.8);
-  const steeringPivot=new THREE.Group();bike.add(steeringPivot);
+  const steeringPivot=new THREE.Group();bike.add(steeringPivot);\n  const cockpit=new THREE.Group();steeringPivot.add(cockpit);
   const crankArm=new THREE.Group();bike.add(crankArm);
   const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.48,4,8),riderMat);torso.position.set(0,1.55,-.05);torso.rotation.x=-.48;torso.castShadow=true;bike.add(torso);
   const headMesh=new THREE.Mesh(new THREE.SphereGeometry(.16,16,12),skin);headMesh.position.set(0,1.95,.12);headMesh.castShadow=true;bike.add(headMesh);
@@ -28,7 +28,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
   const riderLegs=[];
   for(const s of [-1,1]){
     const shoulder=[s*.15,.60,-.56],elbow=[s*.27,.41,-.24],hand=[s*.34,.34,0];
-    tube(steeringPivot,shoulder,elbow,.065,riderMat);tube(steeringPivot,elbow,hand,.052,riderMat);
+    tube(cockpit,shoulder,elbow,.065,riderMat);tube(cockpit,elbow,hand,.052,riderMat);
     const glove=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),dark);glove.position.set(...hand);steeringPivot.add(glove);
     const sleeve=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),riderMat);sleeve.position.set(...shoulder);steeringPivot.add(sleeve);
     const hip=[s*.11,1.35,-.13],legGroup=new THREE.Group();legGroup.position.set(...hip);bike.add(legGroup);
@@ -51,7 +51,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
     model.add(g);return g;
   }
   function build(type){
-    currentType=type;clearModel();
+    currentType=type;clearModel();while(cockpit.children.length){const o=cockpit.children[0];cockpit.remove(o);o.traverse?.(x=>{x.geometry?.dispose();if(x.material){const ms=Array.isArray(x.material)?x.material:[x.material];ms.forEach(m=>m.dispose());}});}
     const folding=type==="folding",road=type==="road",commuter=type==="commuter";
     const rearZ=folding?-.66:-.82,frontZ=folding?.76:.92;
     const wheelR=folding?.35:.52,hubY=folding?.47:.68, tire=road?.035:folding?.045:commuter?.065:.085;
@@ -74,19 +74,19 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
     }
     // Fork and cockpit.
     steeringPivot.position.set(0,head[1],head[2]);
-    tube(steeringPivot,[0,0,0],[0,hubY-head[1],frontZ-head[2]],folding?.035:.032,metal);
+    tube(cockpit,[0,0,0],[0,hubY-head[1],frontZ-head[2]],folding?.035:.032,metal);
     if(road||type==="gravel"){
-      tube(steeringPivot,[0,.30,0],[0,.30,.18],.026,metal);
-      tube(steeringPivot,[0,.30,.18],[0,.30,.36],.027,dark);
-      tube(steeringPivot,[0,.30,.36],[0,.12,.40],.027,dark);
-      tube(steeringPivot,[0,.12,.40],[0,-.04,.29],.027,dark);
-      tube(steeringPivot,[0,.30,.18],[0,.30,0],.027,dark);
-      if(type==="gravel"){tube(steeringPivot,[0,.30,.36],[0,.34,.45],.026,dark);tube(steeringPivot,[0,.34,.45],[0,.14,.49],.026,dark);}
+      tube(cockpit,[0,.30,0],[0,.30,.18],.026,metal);
+      tube(cockpit,[0,.30,.18],[0,.30,.36],.027,dark);
+      tube(cockpit,[0,.30,.36],[0,.12,.40],.027,dark);
+      tube(cockpit,[0,.12,.40],[0,-.04,.29],.027,dark);
+      tube(cockpit,[0,.30,.18],[0,.30,0],.027,dark);
+      if(type==="gravel"){tube(cockpit,[0,.30,.36],[0,.34,.45],.026,dark);tube(cockpit,[0,.34,.45],[0,.14,.49],.026,dark);}
     }else{
       const barWidth=folding?.31:.43;
-      tube(steeringPivot,[-barWidth,.30,0],[barWidth,.30,0],.032,dark);
-      for(const s of [-1,1]){const grip=new THREE.Mesh(new THREE.CylinderGeometry(.038,.038,.15,10),dark);grip.rotation.z=Math.PI/2;grip.position.set(s*(barWidth-.07),.30,0);steeringPivot.add(grip);}
-      if(folding){tube(steeringPivot,[0,.30,0],[0,.53,0],.045,metal);tube(steeringPivot,[0,.53,0],[0,.67,.02],.035,metal);}
+      tube(cockpit,[-barWidth,.30,0],[barWidth,.30,0],.032,dark);
+      for(const s of [-1,1]){const grip=new THREE.Mesh(new THREE.CylinderGeometry(.038,.038,.15,10),dark);grip.rotation.z=Math.PI/2;grip.position.set(s*(barWidth-.07),.30,0);cockpit.add(grip);}
+      if(folding){tube(cockpit,[0,.30,0],[0,.53,0],.045,metal);tube(cockpit,[0,.53,0],[0,.67,.02],.035,metal);}
     }
     // Seatpost and saddle.
     tube(model,[0,seat[1],seat[2]],[0,1.48,seat[2]-.04],.025,metal);
