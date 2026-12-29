@@ -1,11 +1,13 @@
 import * as THREE from "three";
 
 export const terrainHeight=(x,z)=>{
-  const broad=2.4*Math.sin(x*.018+z*.006)+3.8*Math.sin(z*.012)+1.5*Math.cos(x*.035-z*.01);
-  const fine=0.72*Math.sin(x*.071+z*.043)*Math.cos(z*.058-x*.019)+0.38*Math.sin(x*.13+z*.11);
-  const ridge=1.1*Math.pow(Math.abs(Math.sin(x*.009+z*.004)),3);
+  const broad=3.6*Math.sin(x*.010+z*.004)+5.2*Math.sin(z*.008)+2.2*Math.cos(x*.019-z*.006);
+  const fine=1.15*Math.sin(x*.043+z*.031)*Math.cos(z*.037-x*.017)+.62*Math.sin(x*.091+z*.073);
+  const micro=.22*Math.sin(x*.23+z*.19)*Math.cos(z*.17-x*.11);
+  const ridgeLine=Math.sin(x*.0065+z*.0028+1.2);
+  const ridge=4.2*Math.pow(Math.max(0,Math.abs(ridgeLine)-.58),2)*3.0;
   const peak=(cx,cz,rx,rz,h)=>h*Math.exp(-(((x-cx)/rx)**2+((z-cz)/rz)**2));
-  return broad+fine+ridge+peak(-230,-360,145,190,27)+peak(230,-510,175,210,34)+peak(-420,-650,190,170,43)+peak(410,-220,160,180,25);
+  return broad+fine+micro+ridge+peak(-230,-360,145,190,35)+peak(230,-510,175,210,43)+peak(-420,-650,190,170,54)+peak(410,-220,160,180,32);
 };
 
 function organicPineLayer(radius,height,seed){
@@ -25,21 +27,22 @@ function makeTerrainTexture(){
   let seed=81273;
   const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
   for(let y=0;y<512;y++)for(let x=0;x<512;x++){
-    const i=(y*512+x)*4,n=(rand()-.5)*30,patch=Math.sin(x*.035)*4+Math.cos(y*.027)*5;
-    img.data[i]=Math.max(0,Math.min(255,104+n+patch));
-    img.data[i+1]=Math.max(0,Math.min(255,125+n+patch));
-    img.data[i+2]=Math.max(0,Math.min(255,79+n*.65));
+    const i=(y*512+x)*4,n=(rand()-.5)*34,patch=Math.sin(x*.021+y*.013)*9+Math.cos(y*.031-x*.009)*7;
+    const soil=rand()>.94?14:0;
+    img.data[i]=Math.max(0,Math.min(255,91+n+patch+soil));
+    img.data[i+1]=Math.max(0,Math.min(255,111+n+patch));
+    img.data[i+2]=Math.max(0,Math.min(255,68+n*.7+patch*.42));
     img.data[i+3]=255;
   }
   ctx.putImageData(img,0,0);
   // Fine grass blades and scattered earth flecks.
-  for(let i=0;i<5200;i++){
+  for(let i=0;i<10500;i++){
     const x=rand()*512,y=rand()*512;
     ctx.strokeStyle=rand()>.5?"rgba(39,75,42,.22)":"rgba(211,194,143,.18)";
     ctx.lineWidth=.5+rand();ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*3,y-1-rand()*4);ctx.stroke();
   }
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
-  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(9,9);texture.anisotropy=4;
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(13,13);texture.anisotropy=8;
   return texture;
 }
 
@@ -62,7 +65,7 @@ export function buildMountain(scene,roadCurve=null,roadWidth=8.5){
     if(!roadSamples.length)return false;
     return nearestRoad(x,z).distance<clearance;
   };
-  const size=1500,div=220,g=new THREE.PlaneGeometry(size,size,div,div),p=g.attributes.position;
+  const size=1500,div=260,g=new THREE.PlaneGeometry(size,size,div,div),p=g.attributes.position;
   const roadHalf=roadWidth*.5+.9,feather=3.2;
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),z=-p.getY(i);
@@ -78,7 +81,8 @@ export function buildMountain(scene,roadCurve=null,roadWidth=8.5){
     p.setZ(i,y);
   }
   g.rotateX(-Math.PI/2);g.computeVertexNormals();
-  const terrainMat=new THREE.MeshStandardMaterial({map:makeTerrainTexture(),color:0xd4dfc9,roughness:1});
+  const terrainTexture=makeTerrainTexture();
+  const terrainMat=new THREE.MeshStandardMaterial({map:terrainTexture,bumpMap:terrainTexture,bumpScale:.16,color:0xe0e5d8,roughness:1});
   const terrain=new THREE.Mesh(g,terrainMat);terrain.position.y=-.05;terrain.receiveShadow=true;scene.add(terrain);
 
   // Layered pine silhouettes create fuller forest crowns without adding many draw calls.
