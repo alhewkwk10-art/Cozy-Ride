@@ -135,14 +135,44 @@ function makeRibbon(width,y,material,offset=0,segments=700){
  const v=[],uv=[],idx=[];for(let i=0;i<=segments;i++){const s=routeMeters*i/segments,p=routePoint(s),h=routeHeading(s),nx=Math.cos(h),nz=-Math.sin(h);v.push(p.x-nx*(width/2+offset),y,p.z-nz*(width/2+offset),p.x+nx*(width/2+offset),y,p.z+nz*(width/2+offset));uv.push(0,i/segments*routeMeters/45,1,i/segments*routeMeters/45);if(i<segments){const k=i*2;idx.push(k,k+2,k+1,k+1,k+2,k+3)}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,material);m.receiveShadow=true;scene.add(m);return m;
 }
-// BSD boulevard profile: broad two-way carriageway, defined kerbs, paved sidewalks and planted verges.
+// BSD boulevard profile: broad asphalt carriageway, raised concrete kerbs,
+// visibly separate tiled sidewalks and planted verges. Route and bike coordinates stay unchanged.
 makeRibbon(13.6,.035,asphalt);
-const curbMat=mat(0xaaa99f),sidewalkMat=mat(0xc8c7bd),vergeMat=mat(0x78966b);
-makeRibbon(.28,.105,curbMat,6.92);makeRibbon(.28,.105,curbMat,-6.92);
-makeRibbon(3.0,.015,sidewalkMat,8.65);makeRibbon(3.0,.015,sidewalkMat,-8.65);
-makeRibbon(.8,-.005,vergeMat,10.55);makeRibbon(.8,-.005,vergeMat,-10.55);
+const curbMat=mat(0x9c9e99),sidewalkMat=mat(0xd0cec4),vergeMat=mat(0x78966b);
+makeRibbon(.30,.225,curbMat,6.92);makeRibbon(.30,.225,curbMat,-6.92);
+// Raised outer curb faces make the sidewalk edge readable from the riding camera.
+function makeCurbFace(side){
+ const positions=[],indices=[],steps=900,offset=7.07;
+ for(let i=0;i<=steps;i++){
+  const p=routePoint(routeMeters*i/steps),h=routeHeading(routeMeters*i/steps),nx=Math.cos(h),nz=-Math.sin(h);
+  const x=p.x+nx*side*offset,z=p.z+nz*side*offset;
+  positions.push(x,.045,z,x,.225,z);
+  if(i<steps){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2)}
+ }
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();
+ const face=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x858983,roughness:.95,side:THREE.DoubleSide}));face.frustumCulled=false;scene.add(face);
+}
+makeCurbFace(-1);makeCurbFace(1);
+// Light concrete sidewalk slabs sit above the verge, with one-draw-call paving joints.
+makeRibbon(3.0,.135,sidewalkMat,8.62);makeRibbon(3.0,.135,sidewalkMat,-8.62);
+const pavingPositions=[];
+for(let at=8;at<routeMeters;at+=8){
+ const p=routePoint(at),h=routeHeading(at),tx=Math.sin(h),tz=Math.cos(h);
+ for(const side of [-1,1]){
+  const a=routeSide(at,side,7.15),b=routeSide(at,side,10.10);
+  pavingPositions.push(a.x,.142,a.z,b.x,.142,b.z);
+ }
+}
+const pavingGeo=new THREE.BufferGeometry();pavingGeo.setAttribute('position',new THREE.Float32BufferAttribute(pavingPositions,3));
+const paving=new THREE.LineSegments(pavingGeo,new THREE.LineBasicMaterial({color:0xaaa99f,transparent:true,opacity:.62}));paving.frustumCulled=false;scene.add(paving);
+makeRibbon(.8,.075,vergeMat,10.55);makeRibbon(.8,.075,vergeMat,-10.55);
 // Crisp white road-edge lines and a broken centre divider, each built as one mesh.
 makeRibbon(.16,.058,line,6.15);makeRibbon(.16,.058,line,-6.15);
+// A visible zebra crossing near the start gives the boulevard a familiar urban street detail.
+const crossing=new THREE.InstancedMesh(new THREE.BoxGeometry(10.8,.025,.52),new THREE.MeshBasicMaterial({color:0xf0eee4}),7);
+const crossingDummy=new THREE.Object3D();
+for(let i=0;i<7;i++){const at=42+i*1.05,p=routePoint(at);crossingDummy.position.set(p.x,.078,p.z);crossingDummy.rotation.set(0,routeHeading(at),0);crossingDummy.updateMatrix();crossing.setMatrixAt(i,crossingDummy.matrix)}
+crossing.instanceMatrix.needsUpdate=true;scene.add(crossing);
 function makeDashedRoadLine(width,y,offset,dashLength=7,gapLength=6){
  const positions=[],indices=[];let vertex=0;
  for(let s=0;s<routeMeters;s+=dashLength+gapLength){
