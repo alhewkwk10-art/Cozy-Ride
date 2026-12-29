@@ -85,7 +85,7 @@ const report=(error)=>{
   window.dispatchEvent(new CustomEvent("cozy:error",{detail:"Komponen 3D gagal dimuat: "+(error?.message||String(error))+". Periksa koneksi internet, lalu muat ulang."}));
 };
 try{
-  const module=await import("./src/core/Game.js?v=20261229-cyclist-avatars-fit2");
+  const module=await import("./src/core/Game.js?v=20261229-cyclist-avatars-final");
   CozyWorldClass=module.CozyWorld;
   if(typeof CozyWorldClass!=="function")throw new Error("Class CozyWorld tidak ditemukan");
   window.dispatchEvent(new Event("cozy:ready"));
@@ -97,7 +97,7 @@ window.addEventListener("cozy:select-route",event=>{
   try{
     if(startupError)throw startupError;
     if(!CozyWorldClass)throw new Error("Modul 3D belum siap");
-    if(!game){game=new CozyWorldClass(document.getElementById("view"));window.__cozyGame=game;if(id!=="bsd")game.chooseRoute(id);}
+    if(!game){game=new CozyWorldClass(document.getElementById("view"));if(id!=="bsd")game.chooseRoute(id);}
     else game.chooseRoute(id);
     document.getElementById("routes").style.display="none";
     document.getElementById("changeMap").style.display="block";
