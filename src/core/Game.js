@@ -109,8 +109,16 @@ export class CozyWorld {
     if(id==="mountain")buildMountain(this.scene,this.curve,8.5);
     if(id==="bsd"){buildCity(this.scene,this.curve);this.traffic=createTraffic(this.scene,this.curve,12);}
     const start=this.curve.getPointAt(.025),tan=this.curve.getTangentAt(.025);
-    // Match the tire bottom to the road surface: wheel hub is at 0.68 and tire outer radius is 0.595, while the road surface is 0.035 above its path.
-    const ground=(x,z)=>id==="mountain"?terrainHeight(x,z)+.55:-.05;
+    // Follow the actual smoothed road spline, not the unsmoothed terrain function.
+    // Wheel hub is 0.68 above the bike root and tire outer radius is 0.595;
+    // asphalt is 0.035 above the spline, so the bike root belongs at splineY - 0.05.
+    const mountainRoadSamples=id==="mountain"?Array.from({length:501},(_,i)=>this.curve.getPointAt(i/500)):null;
+    const ground=(x,z)=>{
+      if(id!=="mountain")return -.05;
+      let best=Infinity,roadY=0;
+      for(const p of mountainRoadSamples){const dx=x-p.x,dz=z-p.z,d=dx*dx+dz*dz;if(d<best){best=d;roadY=p.y;}}
+      return roadY-.05;
+    };
     this.bike=createBike(this.scene,ground);
     this.bike.bike.position.set(start.x,ground(start.x,start.z),start.z);
     this.bike.setHeading(Math.atan2(tan.x,tan.z));
