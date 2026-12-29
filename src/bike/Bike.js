@@ -93,5 +93,5 @@ export function createBike(scene, groundHeight=()=>0) {
     });
     return {speed:Math.round(Math.abs(velocity)*3.6),velocity,heading,position};
   }
-  return {bike,update,get position(){return position;},get heading(){return heading;}};
+  return {bike,update,setHeading(value){heading=value;bike.rotation.y=value;},get position(){return position;},get heading(){return heading;}};
 }
