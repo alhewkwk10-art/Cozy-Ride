@@ -44,14 +44,39 @@ function makeTerrainTexture(){
 }
 
 export function buildMountain(scene,roadCurve=null,roadWidth=8.5){
+  // Keep the terrain safely below the asphalt along the full road corridor.
+  const roadSamples=[];
+  if(roadCurve)for(let j=0;j<=240;j++){
+    const q=roadCurve.getPointAt(j/240);
+    roadSamples.push({x:q.x,z:q.z,y:q.y});
+  }
+  const nearestRoad=(x,z)=>{
+    let best=Infinity,roadY=0;
+    for(const q of roadSamples){
+      const dx=x-q.x,dz=z-q.z,d=dx*dx+dz*dz;
+      if(d<best){best=d;roadY=q.y;}
+    }
+    return {distance:Math.sqrt(best),y:roadY};
+  };
   const nearRoad=(x,z,clearance=roadWidth*.5+3)=>{
-    if(!roadCurve)return false;
-    let min=Infinity;
-    for(let j=0;j<=120;j++){const p=roadCurve.getPointAt(j/120),dx=x-p.x,dz=z-p.z,d=dx*dx+dz*dz;if(d<min)min=d;}
-    return min<clearance*clearance;
+    if(!roadSamples.length)return false;
+    return nearestRoad(x,z).distance<clearance;
   };
   const size=1500,div=220,g=new THREE.PlaneGeometry(size,size,div,div),p=g.attributes.position;
-  for(let i=0;i<p.count;i++){const x=p.getX(i),z=-p.getY(i);p.setZ(i,terrainHeight(x,z));}
+  const roadHalf=roadWidth*.5+.9,feather=3.2;
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),z=-p.getY(i);
+    let y=terrainHeight(x,z);
+    if(roadSamples.length){
+      const near=nearestRoad(x,z);
+      if(near.distance<roadHalf+feather){
+        const t=THREE.MathUtils.clamp((near.distance-roadHalf)/feather,0,1);
+        const smooth=t*t*(3-2*t);
+        y=(near.y-.48)*(1-smooth)+y*smooth;
+      }
+    }
+    p.setZ(i,y);
+  }
   g.rotateX(-Math.PI/2);g.computeVertexNormals();
   const terrainMat=new THREE.MeshStandardMaterial({map:makeTerrainTexture(),color:0xd4dfc9,roughness:1});
   const terrain=new THREE.Mesh(g,terrainMat);terrain.position.y=-.05;terrain.receiveShadow=true;scene.add(terrain);
