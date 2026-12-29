@@ -3,32 +3,109 @@ import { ROUTES } from "../world/RouteCatalog.js";
 import { buildRoad } from "../world/RoadSystem.js";
 import { buildCity } from "../world/CityWorld.js";
 import { buildMountain, terrainHeight } from "../world/MountainWorld.js";
+import { createBike } from "../bike/Bike.js";
 
 export class CozyWorld {
   constructor(canvas) {
-    this.canvas=canvas;this.scene=new THREE.Scene();this.scene.background=new THREE.Color(0xa8cbd7);
+    this.canvas=canvas;
+    this.scene=new THREE.Scene();
+    this.scene.background=new THREE.Color(0xa8cbd7);
     this.scene.fog=new THREE.Fog(0xa8cbd7,95,520);
     this.camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1800);
     this.renderer=new THREE.WebGLRenderer({canvas,antialias:!matchMedia("(max-width:800px)").matches,powerPreference:"high-performance"});
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));this.renderer.setSize(innerWidth,innerHeight);this.renderer.outputColorSpace=THREE.SRGBColorSpace;
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
+    this.renderer.setSize(innerWidth,innerHeight);
+    this.renderer.outputColorSpace=THREE.SRGBColorSpace;
+    this.renderer.shadowMap.enabled=false;
     this.scene.add(new THREE.HemisphereLight(0xeaf7ff,0x64745c,2.0));
     const sun=new THREE.DirectionalLight(0xffedcf,2.1);sun.position.set(-90,150,-80);this.scene.add(sun);
-    this.clock=new THREE.Clock();this.routeId=null;this.curve=null;this.cameraTarget=new THREE.Vector3(0,1,0);
-    addEventListener("resize",()=>this.resize());this.chooseRoute("bsd");this.loop();
+    this.clock=new THREE.Clock();this.routeId=null;this.curve=null;this.bike=null;
+    this.keys={go:false,brake:false,reverse:false,left:false,right:false};
+    this.cameraDistance=7.2;this.cameraPitch=.22;this.cameraYaw=0;this.dragging=false;this.lastPointer={x:0,y:0};
+    this.cameraTarget=new THREE.Vector3();
+    this.bindControls();
+    addEventListener("resize",()=>this.resize());
+    this.chooseRoute("bsd");
+    this.loop();
   }
-  clearWorld(){while(this.scene.children.length>2){const o=this.scene.children[this.scene.children.length-1];this.scene.remove(o);if(o.geometry)o.geometry.dispose();}}
+  bindControls(){
+    document.querySelectorAll(".ctrl").forEach(btn=>{
+      const key=btn.dataset.key;
+      const on=e=>{e.preventDefault();this.keys[key]=true;btn.classList.add("down");};
+      const off=e=>{e.preventDefault();this.keys[key]=false;btn.classList.remove("down");};
+      btn.addEventListener("pointerdown",on);btn.addEventListener("pointerup",off);
+      btn.addEventListener("pointerleave",off);btn.addEventListener("pointercancel",off);
+    });
+    addEventListener("keydown",e=>{
+      if(["ArrowUp","w","W"].includes(e.key))this.keys.go=true;
+      if(["ArrowDown","s","S"," "].includes(e.key))this.keys.brake=true;
+      if(["ArrowLeft","a","A"].includes(e.key))this.keys.left=true;
+      if(["ArrowRight","d","D"].includes(e.key))this.keys.right=true;
+      if(["x","X","Shift"].includes(e.key))this.keys.reverse=true;
+    });
+    addEventListener("keyup",e=>{
+      if(["ArrowUp","w","W"].includes(e.key))this.keys.go=false;
+      if(["ArrowDown","s","S"," "].includes(e.key))this.keys.brake=false;
+      if(["ArrowLeft","a","A"].includes(e.key))this.keys.left=false;
+      if(["ArrowRight","d","D"].includes(e.key))this.keys.right=false;
+      if(["x","X","Shift"].includes(e.key))this.keys.reverse=false;
+    });
+    addEventListener("blur",()=>{Object.keys(this.keys).forEach(k=>this.keys[k]=false);document.querySelectorAll(".ctrl").forEach(b=>b.classList.remove("down"));});
+    this.canvas.style.touchAction="none";
+    this.canvas.addEventListener("pointerdown",e=>{this.dragging=true;this.lastPointer={x:e.clientX,y:e.clientY};this.canvas.setPointerCapture(e.pointerId);});
+    this.canvas.addEventListener("pointermove",e=>{
+      if(!this.dragging)return;
+      const dx=e.clientX-this.lastPointer.x,dy=e.clientY-this.lastPointer.y;
+      this.lastPointer={x:e.clientX,y:e.clientY};this.cameraYaw-=dx*.008;
+      this.cameraPitch=Math.max(-.12,Math.min(.82,this.cameraPitch+dy*.006));
+    });
+    const stop=()=>{this.dragging=false;};
+    this.canvas.addEventListener("pointerup",stop);this.canvas.addEventListener("pointercancel",stop);
+    this.canvas.addEventListener("wheel",e=>{this.cameraDistance=Math.max(4.2,Math.min(12,this.cameraDistance+Math.sign(e.deltaY)*.45));e.preventDefault();},{passive:false});
+    document.getElementById("camIn")?.addEventListener("click",()=>this.cameraDistance=Math.max(4.2,this.cameraDistance-.7));
+    document.getElementById("camOut")?.addEventListener("click",()=>this.cameraDistance=Math.min(12,this.cameraDistance+.7));
+    document.getElementById("camReset")?.addEventListener("click",()=>{this.cameraYaw=0;this.cameraPitch=.22;this.cameraDistance=7.2;});
+  }
+  clearWorld(){
+    while(this.scene.children.length>2){
+      const o=this.scene.children[this.scene.children.length-1];this.scene.remove(o);
+      o.traverse?.(child=>{if(child.geometry)child.geometry.dispose();});
+      if(o.geometry)o.geometry.dispose();
+    }
+  }
   chooseRoute(id){
     this.clearWorld();this.routeId=id;const route=ROUTES[id];
     const points=route.points.map(([x,y,z])=>new THREE.Vector3(x,id==="mountain"?terrainHeight(x,z)+.18:y,z));
-    if(id==="bsd"){this.scene.background.set(0xa8cbd7);this.scene.fog.color.set(0xa8cbd7);this.scene.fog.near=95;this.scene.fog.far=520;buildCity(this.scene);}
-    else{this.scene.background.set(0xa9c6d0);this.scene.fog.color.set(0xa9c6d0);this.scene.fog.near=100;this.scene.fog.far=560;buildMountain(this.scene);}
+    if(id==="bsd"){
+      this.scene.background.set(0xa8cbd7);this.scene.fog.color.set(0xa8cbd7);this.scene.fog.near=95;this.scene.fog.far=520;buildCity(this.scene);
+    }else{
+      this.scene.background.set(0xa9c6d0);this.scene.fog.color.set(0xa9c6d0);this.scene.fog.near=100;this.scene.fog.far=560;buildMountain(this.scene);
+    }
     this.curve=buildRoad(this.scene,points,{width:id==="bsd"?13.5:8.5});
     const start=this.curve.getPointAt(.025),tan=this.curve.getTangentAt(.025);
-    this.cameraTarget.set(start.x,1.1,start.z);
-    this.camera.position.set(start.x-tan.x*12,7.2,start.z-tan.z*12);
-    this.camera.lookAt(this.cameraTarget);
+    const ground=(x,z)=>id==="mountain"?terrainHeight(x,z)+.18:0;
+    this.bike=createBike(this.scene,ground);
+    this.bike.bike.position.set(start.x,ground(start.x,start.z),start.z);
+    this.bike.setHeading(Math.atan2(tan.x,tan.z));
+    this.camera.position.set(start.x-tan.x*7,6.5,start.z-tan.z*7);
+    this.cameraTarget.set(start.x,1.3,start.z);this.camera.lookAt(this.cameraTarget);
     return route;
   }
   resize(){this.camera.aspect=innerWidth/innerHeight;this.camera.updateProjectionMatrix();this.renderer.setSize(innerWidth,innerHeight);}
-  loop(){requestAnimationFrame(()=>this.loop());this.renderer.render(this.scene,this.camera);}
+  loop(){
+    requestAnimationFrame(()=>this.loop());
+    const dt=Math.min(this.clock.getDelta(),.04);
+    if(this.bike){
+      const state=this.bike.update(dt,this.keys);
+      const angle=state.heading+this.cameraYaw,horizontal=Math.cos(this.cameraPitch)*this.cameraDistance;
+      const pos=this.bike.position;
+      const desired=new THREE.Vector3(pos.x-Math.sin(angle)*horizontal,pos.y+1.1+Math.sin(this.cameraPitch)*this.cameraDistance,pos.z-Math.cos(angle)*horizontal);
+      this.camera.position.lerp(desired,1-Math.pow(.001,dt));
+      const forward=new THREE.Vector3(Math.sin(state.heading),0,Math.cos(state.heading));
+      this.cameraTarget.copy(pos).add(forward.multiplyScalar(1.15));this.cameraTarget.y+=1.05;
+      this.camera.lookAt(this.cameraTarget);
+      const speed=document.getElementById("speed");if(speed)speed.textContent=state.speed;
+    }
+    this.renderer.render(this.scene,this.camera);
+  }
 }
