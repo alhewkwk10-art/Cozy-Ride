@@ -193,14 +193,19 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
       bike.updateMatrixWorld(true);riderRoot.updateMatrixWorld(true);
       const solveLeg=(side,phaseOffset)=>{
         const data=riderLegData[side];if(!data)return;
-        const pedalName=side==="L"?"right":"left";
-        const pedalNode=pedalNodes?.[pedalName];
+        const hipWorld=data.upper.getWorldPosition(new THREE.Vector3());
+        const hipBike=bike.worldToLocal(hipWorld.clone());
+        const leftPedal=pedalNodes?.left?.getWorldPosition(new THREE.Vector3());
+        const rightPedal=pedalNodes?.right?.getWorldPosition(new THREE.Vector3());
+        const leftLocal=leftPedal?bike.worldToLocal(leftPedal.clone()):null;
+        const rightLocal=rightPedal?bike.worldToLocal(rightPedal.clone()):null;
+        const pedalNode=leftLocal&&rightLocal?(Math.abs(leftLocal.x-hipBike.x)<Math.abs(rightLocal.x-hipBike.x)?pedalNodes.left:pedalNodes.right):null;
         let targetWorld;
         if(pedalNode){
           targetWorld=pedalNode.getWorldPosition(new THREE.Vector3());
         }else{
           const phase=ridePhase+phaseOffset;
-          const targetBike=new THREE.Vector3(side==="L"?-.08:.08,config.crankY+config.pedalRadius*Math.cos(phase),config.crankZ+config.pedalRadius*Math.sin(phase));
+          const targetBike=new THREE.Vector3(hipBike.x<0?-.08:.08,config.crankY+config.pedalRadius*Math.cos(phase),config.crankZ+config.pedalRadius*Math.sin(phase));
           targetWorld=bike.localToWorld(targetBike);
         }
         const target=riderRoot.worldToLocal(targetWorld);
@@ -230,7 +235,9 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
       solveLeg("L",0);solveLeg("R",Math.PI);
       const solveArm=(side)=>{
         const data=riderArmData[side];if(!data)return;
-        const targetBike=new THREE.Vector3(side==="L"?-.31:.31,config.handleY+.085,config.handleZ);
+        const shoulderWorld=data.upper.getWorldPosition(new THREE.Vector3());
+        const shoulderBike=bike.worldToLocal(shoulderWorld.clone());
+        const targetBike=new THREE.Vector3(shoulderBike.x<0?-.31:.31,config.handleY+.085,config.handleZ);
         const target=riderRoot.worldToLocal(bike.localToWorld(targetBike));
         const shoulder=data.upper.getWorldPosition(new THREE.Vector3());riderRoot.worldToLocal(shoulder);
         const delta=target.clone().sub(shoulder),distance=delta.length();if(distance<.001)return;
