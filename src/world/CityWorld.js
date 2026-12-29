@@ -132,18 +132,41 @@ export function buildCity(scene,curve){
     dummy.scale.set(style===2?12:9,style===2?8:7,style===2?10:8);dummy.updateMatrix();homes[style].push(dummy.matrix.clone());
   }
   homes.forEach((items,i)=>{const mesh=new THREE.InstancedMesh(lowGeo,lowMat[i],items.length);items.forEach((m,n)=>mesh.setMatrixAt(n,m));mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh);});
-  // Dense tropical roadside trees: instanced trunks and varied foliage clusters.
-  const trunkMat=new THREE.MeshStandardMaterial({color:0x66503a}),leafMats=[0x365f43,0x47734d,0x56845a].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
-  const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.18,.27,3.5,7),trunkMat,150);
-  const crowns=leafMats.map(m=>new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.0,1),m,50));
-  let n=0;const crownCounts=[0,0,0];
-  for(let i=0;i<75;i++)for(const side of [-1,1]){
-    const t=Math.min(.98,.018+i*.013),p=roadside(t,side,13.3+(i%3)*.35);
-    dummy.position.set(p.x,1.75,p.z);dummy.scale.set(1,1.25,1);dummy.rotation.set(0,(i%5)*.2,0);dummy.updateMatrix();trunks.setMatrixAt(n,dummy.matrix);
-    dummy.position.y=4.35+(i%3)*.25;dummy.scale.set(1+(i%3)*.12,1.1,1+(i%2)*.1);dummy.updateMatrix();crowns[i%3].setMatrixAt(crownCounts[i%3]++,dummy.matrix);n++;
+  // Tropical broadleaf trees with branching trunks and irregular multi-lobed crowns.
+  // Each crown is assembled from offset leaf masses rather than a single sphere.
+  const bark=new THREE.MeshStandardMaterial({color:0x594633,roughness:1});
+  const leafMats=[0x315b3c,0x3d7045,0x4d7d4b,0x638b50].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
+  const trunkGeo=new THREE.CylinderGeometry(.12,.27,4.4,7);
+  const branchGeo=new THREE.CylinderGeometry(.055,.12,2.25,6);
+  const trunks=new THREE.InstancedMesh(trunkGeo,bark,90);
+  const branches=new THREE.InstancedMesh(branchGeo,bark,180);
+  const crownGeo=new THREE.IcosahedronGeometry(1,1);
+  const crowns=leafMats.map(m=>new THREE.InstancedMesh(crownGeo,m,270));
+  const crownCount=[0,0,0,0];let treeCount=0,branchCount=0;
+  const orientBetween=(obj,a,b)=>{const dir=new THREE.Vector3().subVectors(b,a);obj.position.copy(a).add(b).multiplyScalar(.5);obj.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone().normalize());obj.scale.set(1,dir.length()/2,1);obj.updateMatrix();};
+  for(let i=0;i<45;i++)for(const side of [-1,1]){
+    const t=Math.min(.98,.018+i*.013),p=roadside(t,side,13.6+(i%3)*.4);
+    const base=new THREE.Vector3(p.x,.05,p.z),height=5.1+(i%5)*.42;
+    dummy.position.set(p.x,height*.43,p.z);dummy.rotation.set(0,(i%7)*.4,0);dummy.scale.set(1,height/4.4,1);dummy.updateMatrix();trunks.setMatrixAt(treeCount,dummy.matrix);
+    for(let limb=0;limb<2;limb++){
+      const ang=(i*1.7+limb*Math.PI),from=new THREE.Vector3(p.x,height*.52,p.z);
+      const to=new THREE.Vector3(p.x+Math.cos(ang)*1.65,height*.88,p.z+Math.sin(ang)*1.65);
+      orientBetween(dummy,from,to);branches.setMatrixAt(branchCount++,dummy.matrix);
+    }
+    // Asymmetric canopy: several overlapping, differently sized leaf clusters.
+    for(let k=0;k<6;k++){
+      const ang=k*2.399+(i%9)*.23,rad=.45+(k%3)*.43;
+      const x=p.x+Math.cos(ang)*rad,z=p.z+Math.sin(ang)*rad;
+      dummy.position.set(x,height+(k%2)*.42,z);
+      dummy.rotation.set((k%3)*.24,(i+k)*.41,(k%4)*.17);
+      dummy.scale.set(1.05+(k%3)*.2,.8+(k%2)*.28,.95+(k%4)*.12);
+      dummy.updateMatrix();const bucket=(i+k)%4;crowns[bucket].setMatrixAt(crownCount[bucket]++,dummy.matrix);
+    }
+    treeCount++;
   }
-  trunks.count=n;trunks.instanceMatrix.needsUpdate=true;scene.add(trunks);
-  crowns.forEach(mesh=>{mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh);});
+  trunks.count=treeCount;trunks.instanceMatrix.needsUpdate=true;trunks.computeBoundingSphere();scene.add(trunks);
+  branches.count=branchCount;branches.instanceMatrix.needsUpdate=true;branches.computeBoundingSphere();scene.add(branches);
+  crowns.forEach((mesh,i)=>{mesh.count=crownCount[i];mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh);});
   // Modern LED streetlights on both sides.
   const lampMetal=new THREE.MeshStandardMaterial({color:0x35423f,roughness:.5});
   const poles=new THREE.InstancedMesh(new THREE.CylinderGeometry(.065,.11,6.2,8),lampMetal,36);
