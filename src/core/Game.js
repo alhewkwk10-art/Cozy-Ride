@@ -75,14 +75,15 @@ export class CozyWorld {
     }
   }
   chooseRoute(id){
-    this.clearWorld();this.traffic=null;this.routeId=id;const route=ROUTES[id];
+    this.clearWorld();this.traffic=null;this.routeId=id;this.scene.userData.activeWorld=id;const route=ROUTES[id];
     const points=route.points.map(([x,y,z])=>new THREE.Vector3(x,id==="mountain"?terrainHeight(x,z)+.6:y,z));
     if(id==="bsd"){
       this.scene.background.set(0xa8cbd7);this.scene.fog.color.set(0xa8cbd7);this.scene.fog.near=95;this.scene.fog.far=520;
     }else{
-      this.scene.background.set(0xa9c6d0);this.scene.fog.color.set(0xa9c6d0);this.scene.fog.near=100;this.scene.fog.far=560;buildMountain(this.scene);
+      this.scene.background.set(0xa9c6d0);this.scene.fog.color.set(0xa9c6d0);this.scene.fog.near=100;this.scene.fog.far=560;
     }
     this.curve=buildRoad(this.scene,points,{width:id==="bsd"?13.5:8.5,urban:id==="bsd"});
+    if(id==="mountain")buildMountain(this.scene,this.curve,8.5);
     if(id==="bsd"){buildCity(this.scene,this.curve);this.traffic=createTraffic(this.scene,this.curve,12);}
     const start=this.curve.getPointAt(.025),tan=this.curve.getTangentAt(.025);
     const ground=(x,z)=>id==="mountain"?terrainHeight(x,z)+.6:0;
