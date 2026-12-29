@@ -109,7 +109,8 @@ export class CozyWorld {
     if(id==="mountain")buildMountain(this.scene,this.curve,8.5);
     if(id==="bsd"){buildCity(this.scene,this.curve);this.traffic=createTraffic(this.scene,this.curve,12);}
     const start=this.curve.getPointAt(.025),tan=this.curve.getTangentAt(.025);
-    const ground=(x,z)=>id==="mountain"?terrainHeight(x,z)+.6:0;
+    // Match the tire bottom to the road surface: wheel hub is at 0.68 and tire outer radius is 0.595, while the road surface is 0.035 above its path.
+    const ground=(x,z)=>id==="mountain"?terrainHeight(x,z)+.55:-.05;
     this.bike=createBike(this.scene,ground);
     this.bike.bike.position.set(start.x,ground(start.x,start.z),start.z);
     this.bike.setHeading(Math.atan2(tan.x,tan.z));
