@@ -46,7 +46,7 @@ button.active{background:#e6b35e;color:#24352c;border-color:#fff}
   const changeMap=document.getElementById("changeMap");
   const changeBike=document.getElementById("changeBike"),bikeMenu=document.getElementById("bikeMenu");
   changeBike.addEventListener("click",()=>{bikeMenu.style.display=bikeMenu.style.display==="block"?"none":"block";});
-  bikeMenu.querySelectorAll("[data-bike]").forEach(button=>button.addEventListener("click",()=>{window.dispatchEvent(new CustomEvent("cozy:select-bike",{detail:button.dataset.bike}));bikeMenu.style.display="none";bikeMenu.querySelectorAll("[data-bike]").forEach(b=>b.classList.toggle("active",b===button));document.getElementById("notice").textContent="FREE RIDE • "+button.textContent.toUpperCase()+" • KAMERA ORANG KETIGA";}));
+  bikeMenu.querySelectorAll("[data-bike]").forEach(button=>button.addEventListener("click",()=>{window.dispatchEvent(new CustomEvent("cozy:select-bike",{detail:button.dataset.bike}));bikeMenu.style.display="none";}));
   changeMap.addEventListener("click",()=>{
     routes.style.display="grid";
     changeMap.style.display="none";
@@ -82,7 +82,7 @@ try{
   if(typeof CozyWorldClass!=="function")throw new Error("Class CozyWorld tidak ditemukan");
   window.dispatchEvent(new Event("cozy:ready"));
 }catch(error){report(error);}
-window.addEventListener("cozy:select-bike",event=>{if(!game?.bike)return;game.bike.setBikeType(event.detail).catch(error=>window.dispatchEvent(new CustomEvent("cozy:error",{detail:"Model sepeda gagal dimuat: "+(error?.message||"kesalahan tidak diketahui")+". Coba pilih lagi setelah koneksi stabil."})));});
+window.addEventListener("cozy:select-bike",async event=>{if(!game?.bike)return;const type=event.detail,choice=[...document.querySelectorAll(".bikeChoice")].find(button=>button.dataset.bike===type);document.getElementById("notice").textContent="MEMUAT MODEL SEPEDA...";try{const loaded=await game.bike.setBikeType(type);if(!loaded)return;document.querySelectorAll(".bikeChoice").forEach(button=>button.classList.toggle("active",button.dataset.bike===type));document.getElementById("notice").textContent="FREE RIDE • "+(choice?.textContent||type).toUpperCase()+" • KAMERA ORANG KETIGA";}catch(error){window.dispatchEvent(new CustomEvent("cozy:error",{detail:"Model sepeda gagal dimuat: "+(error?.message||"kesalahan tidak diketahui")+". Coba pilih lagi setelah koneksi stabil."}));}});
 window.addEventListener("cozy:select-route",event=>{
   const id=event.detail;
   try{
