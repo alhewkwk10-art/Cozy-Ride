@@ -44,6 +44,21 @@ export function buildRoad(scene,points,options={}){
   if(options.urban!==false){
     const curb=new THREE.MeshStandardMaterial({color:0xaeb0a9,roughness:.94});
     const sidewalk=new THREE.MeshStandardMaterial({color:0xc9c8bd,roughness:1});
+    // Painted pedestrian crossings at selected city junctions.
+    const crossingMat=new THREE.MeshStandardMaterial({color:0xe9e8df,roughness:.9});
+    const crossings=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.025,.48),crossingMat,36),dummy=new THREE.Object3D();
+    let crossingN=0;
+    for(const t of [.19,.48,.77]){
+      const p=curve.getPointAt(t),tan=curve.getTangentAt(t).normalize(),yaw=Math.atan2(tan.x,tan.z);
+      const side=new THREE.Vector3(-tan.z,0,tan.x);
+      for(let stripe=-5;stripe<=5;stripe++){
+        if(stripe===0)continue;
+        const pos=p.clone().addScaledVector(side,stripe*1.02);
+        dummy.position.set(pos.x,.095,pos.z);dummy.rotation.set(0,yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();
+        crossings.setMatrixAt(crossingN++,dummy.matrix);
+      }
+    }
+    crossings.count=crossingN;crossings.instanceMatrix.needsUpdate=true;crossings.computeBoundingSphere();scene.add(crossings);
     for(const side of [-1,1]){
       scene.add(ribbon(curve,.28,curb,.10,segments,side*(width*.5+.18)));
       scene.add(ribbon(curve,2.7,sidewalk,.075,segments,side*(width*.5+1.75)));
