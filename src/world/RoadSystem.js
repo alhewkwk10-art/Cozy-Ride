@@ -24,12 +24,15 @@ export function buildRoad(scene, points, options={}) {
   const yellow=new THREE.MeshStandardMaterial({color:0xf2c84b,roughness:.8});
   const curb=new THREE.MeshStandardMaterial({color:0xb8b7ae,roughness:.9});
   scene.add(ribbon(curve,options.width??12.5,asphalt,.04));
-  scene.add(ribbon(curve,.18,paint,.085,(options.segments??420)));
-  // The center divider is split into short dashes following the road tangent.
-  const dashGeo=new THREE.BoxGeometry(.16,.035,5.5);
+  // Dashed double-yellow centre divider follows each bend.
+  const dashGeo=new THREE.BoxGeometry(.13,.035,5.5);
   for(let i=0;i<90;i++){
-    const t=(i+.5)/90,p=curve.getPointAt(t),tan=curve.getTangentAt(t);
-    const dash=new THREE.Mesh(dashGeo,yellow);dash.position.set(p.x,.105,p.z);dash.rotation.y=Math.atan2(tan.x,tan.z);scene.add(dash);
+    const t=(i+.5)/90,p=curve.getPointAt(t),tan=curve.getTangentAt(t),angle=Math.atan2(tan.x,tan.z);
+    for(const offset of [-.13,.13]){
+      const dash=new THREE.Mesh(dashGeo,yellow);
+      dash.position.set(p.x+Math.cos(angle)*offset,p.y+.105,p.z-Math.sin(angle)*offset);
+      dash.rotation.y=angle;scene.add(dash);
+    }
   }
   for(const side of [-1,1]){
     const edgeLine=ribbon(curve,.16,paint,.09,options.segments??420);
