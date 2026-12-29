@@ -27,8 +27,42 @@ button.active{background:#e6b35e;color:#24352c;border-color:#fff}
 <div id="notice">FREE RIDE • SEPEDA GRAVEL • KAMERA ORANG KETIGA</div><div id="speedbox"><span id="speed">0</span> <small>km/j</small></div><div id="cameraTools"><button class="camBtn" id="camOut">−</button><button class="camBtn" id="camReset">⟳</button><button class="camBtn" id="camIn">+</button></div>
 <div id="routes" aria-label="Pilih dunia"><button id="bsd" class="route-card active" data-route="bsd"><span class="route-top">KOTA • INDONESIA</span><span class="selected">DIPILIH ✓</span><span class="route-copy"><strong>BSD CITY</strong><small>Boulevard modern · kawasan tropis · lalu lintas kota</small></span></button><button id="mountain" class="route-card" data-route="mountain"><span class="route-top">ALAM • INDONESIA</span><span class="selected">DIPILIH ✓</span><span class="route-copy"><strong>PEGUNUNGAN</strong><small>Jalan berkelok · hutan hijau · panorama bukit</small></span></button></div><div id="controls"><div class="cluster"><button class="ctrl" data-key="left">‹</button><button class="ctrl" data-key="right">›</button></div><div class="cluster"><button class="ctrl" data-key="brake">−</button><button class="ctrl" data-key="reverse">▼</button><button class="ctrl long" data-key="go">▲</button></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<div id="loadError" role="status" style="display:none;position:fixed;z-index:20;left:16px;right:16px;top:104px;margin:auto;max-width:520px;padding:12px 14px;border:1px solid #ffffff66;border-radius:12px;background:#17352cee;color:#fff;font:12px/1.45 system-ui,sans-serif;box-shadow:0 8px 28px #10251e66"></div>
+<script>
+(() => {
+  const routes=document.getElementById("routes"), errorBox=document.getElementById("loadError");
+  let moduleReady=false, pendingRoute=null;
+  const showError=(message)=>{errorBox.textContent=message;errorBox.style.display="block";};
+  window.addEventListener("cozy:ready",()=>{moduleReady=true;if(pendingRoute)window.dispatchEvent(new CustomEvent("cozy:select-route",{detail:pendingRoute}));});
+  window.addEventListener("cozy:error",e=>showError(e.detail||"Game gagal dimuat. Muat ulang halaman dan coba lagi."));
+  window.addEventListener("error",e=>{if(e.message)showError("Terjadi kesalahan saat memuat game: "+e.message);});
+  window.addEventListener("unhandledrejection",e=>showError("Komponen game gagal dimuat. Periksa koneksi internet lalu muat ulang halaman."));
+  for(const id of ["bsd","mountain"]){
+    const button=document.getElementById(id);
+    button.addEventListener("click",()=>{
+      document.querySelectorAll(".route-card").forEach(b=>b.classList.toggle("active",b.id===id));
+      errorBox.style.display="none";
+      pendingRoute=id;
+      if(moduleReady)window.dispatchEvent(new CustomEvent("cozy:select-route",{detail:id}));
+      else showError("Sedang menyiapkan dunia 3D… Jika pesan ini tidak berubah, komponen 3D belum berhasil dimuat. Periksa koneksi lalu muat ulang.");
+    });
+  }
+})();
+</script>
 <script type="module">
 import { CozyWorld } from "./src/core/Game.js";
-const game=new CozyWorld(document.getElementById("view"));
-for(const id of ["bsd","mountain"]){document.getElementById(id).addEventListener("click",()=>{game.chooseRoute(id);document.querySelectorAll(".route-card").forEach(b=>b.classList.toggle("active",b.id===id));document.getElementById("routes").style.display="none";});}
+let game=null;
+window.addEventListener("cozy:select-route",event=>{
+  const id=event.detail;
+  try{
+    if(!game)game=new CozyWorld(document.getElementById("view"));
+    else game.chooseRoute(id);
+    document.getElementById("routes").style.display="none";
+    document.getElementById("loadError").style.display="none";
+  }catch(error){
+    console.error("Cozy Ride startup failed:",error);
+    window.dispatchEvent(new CustomEvent("cozy:error",{detail:"Dunia gagal dibuka: "+(error?.message||"kesalahan tidak diketahui")+". Coba muat ulang halaman."}));
+  }
+});
+window.dispatchEvent(new Event("cozy:ready"));
 </script></body></html>
