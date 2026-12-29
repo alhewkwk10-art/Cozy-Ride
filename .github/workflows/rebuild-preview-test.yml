@@ -1,0 +1,94 @@
+name: Cozy Ride Rebuild Preview Tests
+
+on:
+  push:
+    branches: [world-rebuild]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview-smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout rebuild branch
+        uses: actions/checkout@v4
+        with:
+          ref: world-rebuild
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Start static server
+        run: |
+          python3 -m http.server 4173 > /tmp/cozy-preview-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/rebuild-preview.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/cozy-preview-server.log
+          exit 1
+      - name: Test both 3D environments on mobile viewport
+        run: |
+          node <<'NODE'
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({
+              headless: true,
+              args: ['--no-sandbox', '--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader']
+            });
+            const page = await browser.newPage({
+              viewport: { width: 412, height: 915 },
+              deviceScaleFactor: 1,
+              isMobile: true,
+              hasTouch: true
+            });
+            const errors = [];
+            page.on('pageerror', e => errors.push(e.message));
+            page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+            try {
+              const response = await page.goto('http://127.0.0.1:4173/rebuild-preview.html', { waitUntil: 'networkidle', timeout: 60000 });
+              if (!response || !response.ok()) throw new Error('Preview page failed to load');
+              await page.waitForSelector('canvas', { timeout: 30000 });
+              await page.waitForTimeout(5000);
+              const canvas = await page.locator('canvas').evaluate(el => ({
+                width: el.width,
+                height: el.height,
+                webgl: !!(el.getContext('webgl2') || el.getContext('webgl'))
+              }));
+              if (!canvas.width || !canvas.height || !canvas.webgl) throw new Error('WebGL canvas is not ready');
+              await page.screenshot({ path: 'cozy-rebuild-bsd.png' });
+              await page.locator('#mountain').click();
+              await page.waitForTimeout(1500);
+              if (!(await page.locator('#mountain').evaluate(el => el.classList.contains('active')))) throw new Error('Mountain route selector did not activate');
+              await page.screenshot({ path: 'cozy-rebuild-mountain.png' });
+              await page.locator('#bsd').click();
+              await page.waitForTimeout(1000);
+              if (!(await page.locator('#bsd').evaluate(el => el.classList.contains('active')))) throw new Error('BSD route selector did not reactivate');
+              if (errors.length) throw new Error('Browser errors:\\n' + errors.join('\\n'));
+              console.log(JSON.stringify({
+                status: 'PASS',
+                canvas,
+                checks: ['mobile viewport', 'Three.js module load', 'WebGL canvas', 'BSD environment', 'mountain route switch', 'return to BSD', 'no JavaScript errors']
+              }, null, 2));
+            } finally {
+              await browser.close();
+            }
+          })().catch(e => { console.error(e); process.exit(1); });
+          NODE
+      - name: Upload environment screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cozy-ride-rebuild-preview
+          path: |
+            cozy-rebuild-bsd.png
+            cozy-rebuild-mountain.png
+          if-no-files-found: ignore
+          retention-days: 7
