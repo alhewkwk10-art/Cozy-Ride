@@ -18,7 +18,7 @@ function ribbon(curve, width, material, yOffset = 0, segments = 420) {
 }
 
 export function buildRoad(scene, points, options={}) {
-  const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)),false,"centripetal",.35);
+  const curve=new THREE.CatmullRomCurve3(points.map(p=>p && p.isVector3 ? p.clone() : new THREE.Vector3(...p)),false,"centripetal",.35);
   const asphalt=new THREE.MeshStandardMaterial({color:0x343a3b,roughness:.96});
   const paint=new THREE.MeshStandardMaterial({color:0xf3f0df,roughness:.8});
   const yellow=new THREE.MeshStandardMaterial({color:0xf2c84b,roughness:.8});
