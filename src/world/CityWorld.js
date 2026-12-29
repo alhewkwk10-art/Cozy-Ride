@@ -136,13 +136,13 @@ export function buildCity(scene,curve){
   // Low hedges and planted medians soften the hard edges of the boulevard.
   const hedgeMat=[0x426d43,0x557b48].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
   const hedges=hedgeMat.map(m=>new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.1,1),m,90));
-  let hedgeN=0;
+  const hedgeCounts=[0,0];
   for(let i=0;i<45;i++)for(const side of [-1,1]){
     const t=Math.min(.98,.035+i*.0205),p=roadside(t,side,8.9);
     dummy.position.set(p.x,.62,p.z);dummy.scale.set(1.45,.58,.8);dummy.rotation.set(0,(i%4)*.3,0);dummy.updateMatrix();
-    hedges[i%2].setMatrixAt(hedgeN++,dummy.matrix);
+    hedges[i%2].setMatrixAt(hedgeCounts[i%2]++,dummy.matrix);
   }
-  hedges.forEach(mesh=>{mesh.count=Math.ceil(hedgeN/2);mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh);});
+  hedges.forEach((mesh,i)=>{mesh.count=hedgeCounts[i];mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh);});
   // Compact roadside signboards and bus-stop markers for a more lived-in city feel.
   const signPosts=new THREE.InstancedMesh(new THREE.CylinderGeometry(.045,.06,2.2,6),lampMetal,12);
   const signBoards=new THREE.InstancedMesh(new THREE.BoxGeometry(1.25,.62,.09),new THREE.MeshStandardMaterial({color:0x28634c,roughness:.75}),12);
