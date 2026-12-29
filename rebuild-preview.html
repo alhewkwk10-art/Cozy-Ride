@@ -24,7 +24,12 @@
 #bikeMenu strong{display:block;padding:4px 6px 8px;font-size:11px;letter-spacing:.12em}
 .bikeChoice{display:block;width:100%;margin:5px 0;padding:10px 12px;text-align:left;border:1px solid #ffffff33;border-radius:10px;background:#ffffff12;color:#fff;font-size:12px}
 .bikeChoice.active{background:#e6b35e;color:#24352c;border-color:#fff}
-#changeRider{position:fixed;z-index:6;left:14px;top:190px;width:auto;min-width:112px;padding:10px 13px;border:1px solid #ffffff99;border-radius:12px;background:#17352cdd;color:#fff;font-size:11px;font-weight:900;letter-spacing:.04em;box-shadow:0 5px 18px #14251d55;display:none}\n#riderMenu{position:fixed;z-index:8;left:14px;top:234px;width:min(230px,calc(100vw - 28px));padding:10px;border:1px solid #ffffff55;border-radius:16px;background:#17352cee;box-shadow:0 12px 32px #07130b88;display:none;color:#fff}\n#riderMenu strong{display:block;padding:4px 6px 8px;font-size:11px;letter-spacing:.12em}\n.riderChoice{display:block;width:100%;margin:5px 0;padding:10px 12px;text-align:left;border:1px solid #ffffff33;border-radius:10px;background:#ffffff12;color:#fff;font-size:12px}\n.riderChoice.active{background:#e6b35e;color:#24352c;border-color:#fff}\n#changeMap{position:fixed;z-index:6;left:14px;top:58px;width:auto;min-width:112px;padding:10px 13px;border:1px solid #ffffff99;border-radius:12px;background:#17352cdd;color:#fff;font-size:11px;font-weight:900;letter-spacing:.04em;box-shadow:0 5px 18px #14251d55;display:none}
+#changeRider{position:fixed;z-index:6;left:14px;top:190px;width:auto;min-width:112px;padding:10px 13px;border:1px solid #ffffff99;border-radius:12px;background:#17352cdd;color:#fff;font-size:11px;font-weight:900;letter-spacing:.04em;box-shadow:0 5px 18px #14251d55;display:none}
+#riderMenu{position:fixed;z-index:8;left:14px;top:234px;width:min(230px,calc(100vw - 28px));padding:10px;border:1px solid #ffffff55;border-radius:16px;background:#17352cee;box-shadow:0 12px 32px #07130b88;display:none;color:#fff}
+#riderMenu strong{display:block;padding:4px 6px 8px;font-size:11px;letter-spacing:.12em}
+.riderChoice{display:block;width:100%;margin:5px 0;padding:10px 12px;text-align:left;border:1px solid #ffffff33;border-radius:10px;background:#ffffff12;color:#fff;font-size:12px}
+.riderChoice.active{background:#e6b35e;color:#24352c;border-color:#fff}
+#changeMap{position:fixed;z-index:6;left:14px;top:58px;width:auto;min-width:112px;padding:10px 13px;border:1px solid #ffffff99;border-radius:12px;background:#17352cdd;color:#fff;font-size:11px;font-weight:900;letter-spacing:.04em;box-shadow:0 5px 18px #14251d55;display:none}
 #cameraTools{position:fixed;right:14px;top:58px;display:flex;gap:6px}
 #controls{position:fixed;left:0;right:0;bottom:14px;display:flex;justify-content:space-between;padding:0 14px;pointer-events:none}
 .cluster{display:flex;gap:7px;pointer-events:auto}
@@ -44,7 +49,10 @@ button.active{background:#e6b35e;color:#24352c;border-color:#fff}
 (() => {
   const routes=document.getElementById("routes"), errorBox=document.getElementById("loadError");
   const changeMap=document.getElementById("changeMap");
-  const changeBike=document.getElementById("changeBike"),bikeMenu=document.getElementById("bikeMenu");\n  const changeRider=document.getElementById("changeRider"),riderMenu=document.getElementById("riderMenu");\n  changeRider.addEventListener("click",()=>{riderMenu.style.display=riderMenu.style.display==="block"?"none":"block";});\n  riderMenu.querySelectorAll("[data-rider]").forEach(button=>button.addEventListener("click",()=>{window.dispatchEvent(new CustomEvent("cozy:select-rider",{detail:button.dataset.rider}));riderMenu.style.display="none";}));
+  const changeBike=document.getElementById("changeBike"),bikeMenu=document.getElementById("bikeMenu");
+  const changeRider=document.getElementById("changeRider"),riderMenu=document.getElementById("riderMenu");
+  changeRider.addEventListener("click",()=>{riderMenu.style.display=riderMenu.style.display==="block"?"none":"block";});
+  riderMenu.querySelectorAll("[data-rider]").forEach(button=>button.addEventListener("click",()=>{window.dispatchEvent(new CustomEvent("cozy:select-rider",{detail:button.dataset.rider}));riderMenu.style.display="none";}));
   changeBike.addEventListener("click",()=>{bikeMenu.style.display=bikeMenu.style.display==="block"?"none":"block";});
   bikeMenu.querySelectorAll("[data-bike]").forEach(button=>button.addEventListener("click",()=>{window.dispatchEvent(new CustomEvent("cozy:select-bike",{detail:button.dataset.bike}));bikeMenu.style.display="none";}));
   changeMap.addEventListener("click",()=>{
@@ -93,7 +101,8 @@ window.addEventListener("cozy:select-route",event=>{
     else game.chooseRoute(id);
     document.getElementById("routes").style.display="none";
     document.getElementById("changeMap").style.display="block";
-    document.getElementById("changeBike").style.display="block";\n    document.getElementById("changeRider").style.display="block";
+    document.getElementById("changeBike").style.display="block";
+    document.getElementById("changeRider").style.display="block";
     document.getElementById("loadError").style.display="none";
   }catch(error){
     console.error("Cozy Ride startup failed:",error);
