@@ -19,7 +19,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
   const bike=new THREE.Group();scene.add(bike);
   const model=new THREE.Group();bike.add(model);
   const frameMat=mat(0x315c52,.42,.22),dark=mat(0x202626,.72),rubber=mat(0x15191a,.94),metal=mat(0xb9c1bd,.32,.72),saddleMat=mat(0x202625,.62),riderMat=mat(0xd9a45b,.86),skin=mat(0xb9825f,.8);
-  const steeringPivot=new THREE.Group();model.add(steeringPivot);
+  const steeringPivot=new THREE.Group();bike.add(steeringPivot);
   const crankArm=new THREE.Group();bike.add(crankArm);
   const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.48,4,8),riderMat);torso.position.set(0,1.55,-.05);torso.rotation.x=-.48;torso.castShadow=true;bike.add(torso);
   const headMesh=new THREE.Mesh(new THREE.SphereGeometry(.16,16,12),skin);headMesh.position.set(0,1.95,.12);headMesh.castShadow=true;bike.add(headMesh);
