@@ -65,6 +65,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
   const loader=new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   const ktx2Loader=new KTX2Loader();
+  ktx2Loader.setTranscoderPath("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/");
   if(renderer){ktx2Loader.detectSupport(renderer);loader.setKTX2Loader(ktx2Loader);}
   let modelRoot=null,mixer=null,rideAction=null,forkNode=null,pedalNodes=null;
   let riderModel=null,riderType='male',riderBones={},riderBase={};
