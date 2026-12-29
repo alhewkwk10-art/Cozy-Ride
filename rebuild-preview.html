@@ -55,7 +55,7 @@ let game=null;
 window.addEventListener("cozy:select-route",event=>{
   const id=event.detail;
   try{
-    if(!game)game=new CozyWorld(document.getElementById("view"));
+    if(!game){game=new CozyWorld(document.getElementById("view"));if(id!=="bsd")game.chooseRoute(id);}
     else game.chooseRoute(id);
     document.getElementById("routes").style.display="none";
     document.getElementById("loadError").style.display="none";
