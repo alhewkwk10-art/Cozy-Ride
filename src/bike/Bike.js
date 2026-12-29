@@ -19,7 +19,8 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
   const bike=new THREE.Group();scene.add(bike);
   const model=new THREE.Group();bike.add(model);
   const frameMat=mat(0x315c52,.42,.22),dark=mat(0x202626,.72),rubber=mat(0x15191a,.94),metal=mat(0xb9c1bd,.32,.72),saddleMat=mat(0x202625,.62),riderMat=mat(0xd9a45b,.86),skin=mat(0xb9825f,.8);
-  const steeringPivot=new THREE.Group();bike.add(steeringPivot);\n  const cockpit=new THREE.Group();steeringPivot.add(cockpit);
+  const steeringPivot=new THREE.Group();bike.add(steeringPivot);
+  const cockpit=new THREE.Group();steeringPivot.add(cockpit);
   const crankArm=new THREE.Group();bike.add(crankArm);
   const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.48,4,8),riderMat);torso.position.set(0,1.55,-.05);torso.rotation.x=-.48;torso.castShadow=true;bike.add(torso);
   const headMesh=new THREE.Mesh(new THREE.SphereGeometry(.16,16,12),skin);headMesh.position.set(0,1.95,.12);headMesh.castShadow=true;bike.add(headMesh);
@@ -28,7 +29,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
   const riderLegs=[];
   for(const s of [-1,1]){
     const shoulder=[s*.15,.60,-.56],elbow=[s*.27,.41,-.24],hand=[s*.34,.34,0];
-    tube(cockpit,shoulder,elbow,.065,riderMat);tube(cockpit,elbow,hand,.052,riderMat);
+    tube(steeringPivot,shoulder,elbow,.065,riderMat);tube(steeringPivot,elbow,hand,.052,riderMat);
     const glove=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),dark);glove.position.set(...hand);steeringPivot.add(glove);
     const sleeve=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),riderMat);sleeve.position.set(...shoulder);steeringPivot.add(sleeve);
     const hip=[s*.11,1.35,-.13],legGroup=new THREE.Group();legGroup.position.set(...hip);bike.add(legGroup);
