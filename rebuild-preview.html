@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#17352c"><title>Cozy Ride — World Rebuild Preview</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9bc9d7;font-family:system-ui,sans-serif}canvas{display:block;width:100%;height:100%}
+#panel{position:fixed;top:16px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;color:#fff;text-shadow:0 2px 8px #14251d}
+.brand{font-weight:900;letter-spacing:.15em;font-size:13px}.sub{font-size:11px;opacity:.9;margin-top:3px}
+#routes{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:9px;width:min(94%,440px)}
+button{flex:1;border:1px solid #ffffff88;border-radius:14px;padding:13px 10px;background:#17352cdd;color:white;font-weight:800;box-shadow:0 5px 20px #14251d55}
+button.active{background:#e6b35e;color:#24352c;border-color:#fff}
+#notice{position:fixed;left:50%;top:62px;transform:translateX(-50%);padding:8px 12px;border-radius:12px;background:#17352caa;color:white;font-size:11px;white-space:nowrap}
+</style></head><body>
+<canvas id="view"></canvas><div id="panel"><div><div class="brand">COZY RIDE</div><div class="sub">WORLD REBUILD • THIRD-PERSON WORLD PREVIEW</div></div></div>
+<div id="notice">Pratinjau lingkungan 3D • integrasi sepeda menyusul</div>
+<div id="routes"><button id="bsd" class="active">BSD CITY</button><button id="mountain">PEGUNUNGAN</button></div>
+<script type="module">
+import { CozyWorld } from "./src/core/Game.js";
+const game=new CozyWorld(document.getElementById("view"));
+for(const id of ["bsd","mountain"]){document.getElementById(id).addEventListener("click",()=>{game.chooseRoute(id);document.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.id===id));});}
+</script></body></html>
