@@ -82,7 +82,7 @@ export class CozyWorld {
     }else{
       this.scene.background.set(0xa9c6d0);this.scene.fog.color.set(0xa9c6d0);this.scene.fog.near=100;this.scene.fog.far=560;buildMountain(this.scene);
     }
-    this.curve=buildRoad(this.scene,points,{width:id==="bsd"?13.5:8.5});
+    this.curve=buildRoad(this.scene,points,{width:id==="bsd"?13.5:8.5,urban:id==="bsd"});
     if(id==="bsd"){buildCity(this.scene,this.curve);this.traffic=createTraffic(this.scene,this.curve,12);}
     const start=this.curve.getPointAt(.025),tan=this.curve.getTangentAt(.025);
     const ground=(x,z)=>id==="mountain"?terrainHeight(x,z)+.6:0;
