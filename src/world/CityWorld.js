@@ -157,6 +157,7 @@ export function buildCity(scene,curve){
     import("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js").then(({GLTFLoader})=>{
       const loader=new GLTFLoader();
       loader.load("./assets/models/modern_office_building.glb",gltf=>{
+        if(scene.userData.activeWorld!=="bsd")return;
         const model=gltf.scene;model.updateMatrixWorld(true);
         const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
         if(!Number.isFinite(size.y)||size.y<.01)return;
