@@ -70,11 +70,11 @@ export function buildCity(scene,curve){
   const trunkMat=new THREE.MeshStandardMaterial({color:0x66503a}),leafMats=[0x365f43,0x47734d,0x56845a].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
   const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.18,.27,3.5,7),trunkMat,150);
   const crowns=leafMats.map(m=>new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.0,1),m,50));
-  let n=0;
+  let n=0;const crownCounts=[0,0,0];
   for(let i=0;i<75;i++)for(const side of [-1,1]){
     const t=Math.min(.98,.018+i*.013),p=roadside(t,side,13.3+(i%3)*.35);
     dummy.position.set(p.x,1.75,p.z);dummy.scale.set(1,1.25,1);dummy.rotation.set(0,(i%5)*.2,0);dummy.updateMatrix();trunks.setMatrixAt(n,dummy.matrix);
-    dummy.position.y=4.35+(i%3)*.25;dummy.scale.set(1+(i%3)*.12,1.1,1+(i%2)*.1);dummy.updateMatrix();crowns[i%3].setMatrixAt(i,dummy.matrix);n++;
+    dummy.position.y=4.35+(i%3)*.25;dummy.scale.set(1+(i%3)*.12,1.1,1+(i%2)*.1);dummy.updateMatrix();crowns[i%3].setMatrixAt(crownCounts[i%3]++,dummy.matrix);n++;
   }
   trunks.count=n;trunks.instanceMatrix.needsUpdate=true;scene.add(trunks);
   crowns.forEach(mesh=>{mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh);});
@@ -92,7 +92,7 @@ export function buildCity(scene,curve){
   const parkedBody=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.75,1),new THREE.MeshStandardMaterial({color:0x687b82,roughness:.45}),8);
   const parkedCabin=new THREE.InstancedMesh(new THREE.BoxGeometry(.82,.55,.48),new THREE.MeshStandardMaterial({color:0x31505a,roughness:.3}),8);
   for(let i=0;i<8;i++){
-    const t=.06+i*.115,side=i%2===0?1:-1,p=roadside(t,side,8.1),yaw=Math.atan2(curve.getTangentAt(t).x,curve.getTangentAt(t).z);
+    const t=.06+i*.115,side=i%2===0?1:-1,p=roadside(t,side,11.4),yaw=Math.atan2(curve.getTangentAt(t).x,curve.getTangentAt(t).z);
     dummy.position.set(p.x,.58,p.z);dummy.rotation.set(0,yaw,0);dummy.scale.set(1.75,1,3.6);dummy.updateMatrix();parkedBody.setMatrixAt(i,dummy.matrix);
     dummy.position.set(p.x,1.18,p.z-.1);dummy.scale.set(1.4,1,1.7);dummy.updateMatrix();parkedCabin.setMatrixAt(i,dummy.matrix);
   }
