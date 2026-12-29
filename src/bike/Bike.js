@@ -40,7 +40,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
 
   let frontWheel,rearWheel,currentType="gravel",velocity=0,heading=0,ridePhase=0,riderLean=0;
   const position=bike.position;
-  const clearModel=()=>{while(model.children.length){const o=model.children.pop();model.remove(o);o.traverse?.(c=>{c.geometry?.dispose();});}};
+  const clearModel=()=>{while(model.children.length){const o=model.children[0];model.remove(o);o.traverse?.(c=>{c.geometry?.dispose();if(c.material){const materials=Array.isArray(c.material)?c.material:[c.material];materials.forEach(m=>m.dispose());}});}};
   function wheel(z,centerY,radius,tireWidth,tread=false){
     const g=new THREE.Group();g.position.set(0,centerY,z);
     const tor=new THREE.Mesh(new THREE.TorusGeometry(radius,tireWidth,12,48),rubber);tor.rotation.y=Math.PI/2;tor.castShadow=true;g.add(tor);
