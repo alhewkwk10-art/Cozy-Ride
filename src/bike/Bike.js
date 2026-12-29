@@ -44,7 +44,10 @@ function disposeObject(object){
     child.geometry?.dispose();
     if(child.material){
       const materials=Array.isArray(child.material)?child.material:[child.material];
-      materials.forEach(material=>material.dispose());
+      materials.forEach(material=>{
+        for(const value of Object.values(material))if(value?.isTexture)value.dispose();
+        material.dispose();
+      });
     }
   });
 }
@@ -117,6 +120,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
       }
     });
     const previous=modelRoot;
+    mixer?.stopAllAction();
     bikeVisual.clear();
     bikeVisual.add(nextRoot);
     modelRoot=nextRoot;
