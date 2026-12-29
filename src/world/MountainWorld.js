@@ -30,7 +30,13 @@ function makeTerrainTexture(){
   return texture;
 }
 
-export function buildMountain(scene){
+export function buildMountain(scene,roadCurve=null,roadWidth=8.5){
+  const nearRoad=(x,z,clearance=roadWidth*.5+3)=>{
+    if(!roadCurve)return false;
+    let min=Infinity;
+    for(let j=0;j<=120;j++){const p=roadCurve.getPointAt(j/120),dx=x-p.x,dz=z-p.z,d=dx*dx+dz*dz;if(d<min)min=d;}
+    return min<clearance*clearance;
+  };
   const size=1500,div=220,g=new THREE.PlaneGeometry(size,size,div,div),p=g.attributes.position;
   for(let i=0;i<p.count;i++){const x=p.getX(i),z=-p.getY(i);p.setZ(i,terrainHeight(x,z));}
   g.rotateX(-Math.PI/2);g.computeVertexNormals();
@@ -48,7 +54,8 @@ export function buildMountain(scene){
   const o=new THREE.Object3D();let n=0;
   for(let x=-350;x<=350;x+=25)for(let z=-650;z<=-30;z+=26){
     if(Math.abs(x)<17)continue;
-    const xx=x+Math.sin(z*.04)*9,yy=terrainHeight(xx,z),scale=.78+(n%6)*.07;
+    const xx=x+Math.sin(z*.04)*9;if(nearRoad(xx,z))continue;
+    const yy=terrainHeight(xx,z),scale=.78+(n%6)*.07;
     o.position.set(xx,yy+1.45,z);o.scale.set(scale,scale,scale);o.rotation.set(0,(n%7)*.17,0);o.updateMatrix();trunks.setMatrixAt(n,o.matrix);
     const layerY=[yy+2.55,yy+3.8,yy+4.95],layerScale=[scale,scale*.82,scale*.66];
     for(let layer=0;layer<3;layer++){
@@ -67,7 +74,8 @@ export function buildMountain(scene){
   ];
   const broadCounts=[0,0];let broadN=0;
   for(let i=0;i<150;i++){
-    const side=i%2===0?-1:1,x=side*(95+(i*37%245)),z=-35-(i*4.1%590),y=terrainHeight(x,z),scale=.8+(i%5)*.12;
+    const side=i%2===0?-1:1,x=side*(95+(i*37%245)),z=-35-(i*4.1%590);if(nearRoad(x,z,roadWidth*.5+5))continue;
+    const y=terrainHeight(x,z),scale=.8+(i%5)*.12;
     o.position.set(x,y+1.9,z);o.scale.set(scale,scale,scale);o.rotation.set(0,(i%9)*.31,0);o.updateMatrix();broadTrunks.setMatrixAt(broadN++,o.matrix);
     for(let k=0;k<2;k++){
       const ox=(k===0?-.55:.58)*scale,oy=(k===0?3.55:3.95)*scale,oz=(k===0?.1:-.18)*scale;
@@ -81,7 +89,8 @@ export function buildMountain(scene){
   // Natural rock clusters at the forest edge.
   const rocks=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:0x77796e,roughness:1}),180);
   for(let i=0;i<180;i++){
-    const wave=Math.sin(i*12.9898),x=Math.sign(wave)*(130+Math.abs(wave)*160),z=-25-(i*3.45%620),y=terrainHeight(x,z);
+    const wave=Math.sin(i*12.9898),x=Math.sign(wave)*(130+Math.abs(wave)*160),z=-25-(i*3.45%620);if(nearRoad(x,z,roadWidth*.5+4))continue;
+    const y=terrainHeight(x,z);
     o.position.set(x,y+.25,z);o.rotation.set(i*.13,i*.41,i*.08);
     o.scale.set(.45+(i%4)*.18,.3+(i%3)*.12,.4+(i%5)*.13);o.updateMatrix();rocks.setMatrixAt(i,o.matrix);
   }
