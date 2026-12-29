@@ -32,10 +32,22 @@ export class CozyWorld {
   bindControls(){
     document.querySelectorAll(".ctrl").forEach(btn=>{
       const key=btn.dataset.key;
-      const on=e=>{e.preventDefault();this.keys[key]=true;btn.classList.add("down");};
-      const off=e=>{e.preventDefault();this.keys[key]=false;btn.classList.remove("down");};
-      btn.addEventListener("pointerdown",on);btn.addEventListener("pointerup",off);
-      btn.addEventListener("pointerleave",off);btn.addEventListener("pointercancel",off);
+      const on=e=>{
+        e.preventDefault();
+        try{btn.setPointerCapture(e.pointerId);}catch(_){}
+        this.keys[key]=true;
+        btn.classList.add("down");
+      };
+      const off=e=>{
+        if(e)e.preventDefault();
+        this.keys[key]=false;
+        btn.classList.remove("down");
+      };
+      btn.addEventListener("pointerdown",on);
+      btn.addEventListener("pointerup",off);
+      btn.addEventListener("pointercancel",off);
+      btn.addEventListener("lostpointercapture",off);
+      btn.addEventListener("contextmenu",e=>e.preventDefault());
     });
     addEventListener("keydown",e=>{
       if(["ArrowUp","w","W"].includes(e.key))this.keys.go=true;
