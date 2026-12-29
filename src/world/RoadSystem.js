@@ -76,6 +76,18 @@ export function buildRoad(scene,points,options={}){
     }
     posts.count=n;posts.instanceMatrix.needsUpdate=true;scene.add(posts);
     for(const side of [-1,1])scene.add(ribbon(curve,.13,steel,.82,segments,side*(width*.5+.52)));
+    // Reflective roadside delineator posts help define the mountain bends.
+    const delineators=new THREE.InstancedMesh(new THREE.BoxGeometry(.12,.82,.12),new THREE.MeshStandardMaterial({color:0xe7e4d8,roughness:.72}),180);
+    const reflectors=new THREE.InstancedMesh(new THREE.BoxGeometry(.14,.18,.035),new THREE.MeshStandardMaterial({color:0xd84c35,emissive:0x24100a}),180);
+    let postN=0;
+    for(let s=12;s<curve.getLength();s+=14)for(const side of [-1,1]){
+      const t=s/curve.getLength(),p=curve.getPointAt(t),tan=curve.getTangentAt(t).normalize(),nx=-tan.z,nz=tan.x;
+      const x=p.x+nx*side*(width*.5+.78),z=p.z+nz*side*(width*.5+.78),yaw=Math.atan2(tan.x,tan.z);
+      dummy.position.set(x,p.y+.42,z);dummy.rotation.set(0,yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();delineators.setMatrixAt(postN,dummy.matrix);
+      dummy.position.set(x,p.y+.68,z);dummy.scale.set(1,1,1);dummy.updateMatrix();reflectors.setMatrixAt(postN,dummy.matrix);postN++;
+    }
+    delineators.count=postN;reflectors.count=postN;delineators.instanceMatrix.needsUpdate=true;reflectors.instanceMatrix.needsUpdate=true;scene.add(delineators,reflectors);
+
   }
   for(const side of [-1,1])scene.add(ribbon(curve,.15,white,.075,segments,side*(width*.5-.55)));
   scene.add(ribbon(curve,.13,yellow,.078,segments,-.16));
