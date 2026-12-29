@@ -14,8 +14,14 @@ function makeAsphaltTexture(){
     ctx.fillStyle=rand()>.5?"rgba(12,16,17,.22)":"rgba(166,169,160,.16)";
     ctx.fillRect(x,y,.6+rand()*1.4,.6+rand()*1.4);
   }
+  // Fine aggregate speckle gives the road a less plastic, asphalt-like response.
+  for(let i=0;i<900;i++){
+    const x=rand()*256,y=rand()*256,r=.35+rand()*1.15;
+    ctx.fillStyle=rand()>.5?"rgba(190,194,188,.16)":"rgba(8,10,11,.20)";
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  }
   const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
-  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(1,26);tex.anisotropy=4;
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(1.25,34);tex.anisotropy=8;
   return tex;
 }
 
@@ -36,7 +42,8 @@ function ribbon(curve,width,material,yOffset=0,segments=420,lateralOffset=0){
 
 export function buildRoad(scene,points,options={}){
   const curve=new THREE.CatmullRomCurve3(points.map(p=>p&&p.isVector3?p.clone():new THREE.Vector3(...p)),false,"centripetal",.35);
-  const asphalt=new THREE.MeshStandardMaterial({map:makeAsphaltTexture(),color:0xc3c6c5,roughness:.96});
+  const asphaltTexture=makeAsphaltTexture();
+  const asphalt=new THREE.MeshStandardMaterial({map:asphaltTexture,bumpMap:asphaltTexture,bumpScale:.035,color:0xd0d1ce,roughness:.94});
   const white=new THREE.MeshStandardMaterial({color:0xf4f1e6,roughness:.82});
   const yellow=new THREE.MeshStandardMaterial({color:0xf0c447,roughness:.82});
   const width=options.width??12.5,segments=options.segments??420;
