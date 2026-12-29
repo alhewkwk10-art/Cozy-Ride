@@ -61,7 +61,8 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
     female:{url:"https://tevy.dev/models/cyclist/v1/lod0.glb",scale:1,hipY:.8851,bones:{spine:"spine",chest:"chest",neck:"neck",armL:"upperarm_L",forearmL:"forearm_L",armR:"upperarm_R",forearmR:"forearm_R",thighL:"thigh_L",calfL:"calf_L",footL:"foot_L",thighR:"thigh_R",calfR:"calf_R",footR:"foot_R"}}
   };
   const loader=new GLTFLoader();
-  let modelRoot=null,mixer=null,rideAction=null,forkNode=null,pedalNodes=null;\n  let riderModel=null,riderType='male',riderBones={},riderBase={};
+  let modelRoot=null,mixer=null,rideAction=null,forkNode=null,pedalNodes=null;
+  let riderModel=null,riderType='male',riderBones={},riderBase={};
   let currentType=BIKE_MODELS[initialType]?initialType:"gravel";
   let activeConfig=BIKE_MODELS[currentType],loadToken=0;
   let velocity=0,heading=0,ridePhase=0,riderLean=0;
@@ -130,6 +131,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
     return true;
   }
 
+  loadRider(riderType).catch(error=>window.dispatchEvent(new CustomEvent('cozy:error',{detail:'Karakter pesepeda gagal dimuat: '+(error?.message||String(error))}))); 
   loadBikeModel(currentType).catch(error=>{
     console.error("Cozy Ride bicycle model failed:",error);
     window.dispatchEvent(new CustomEvent("cozy:error",{detail:"Model sepeda gagal dimuat: "+(error?.message||String(error))+". Periksa koneksi lalu muat ulang."}));
@@ -185,6 +187,8 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
       if(type===currentType&&modelRoot)return true;
       return loadBikeModel(type);
     },
+    async setRiderType(type){if(!RIDER_MODELS[type])return false;if(type===riderType&&riderModel)return true;return loadRider(type);},
+    get riderType(){return riderType;},
     get bikeType(){return currentType;},
     setHeading(value){heading=value;bike.rotation.y=value;},
     get position(){return position;},
