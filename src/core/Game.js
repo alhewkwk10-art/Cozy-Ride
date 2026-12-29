@@ -3,7 +3,7 @@ import { ROUTES } from "../world/RouteCatalog.js";
 import { buildRoad } from "../world/RoadSystem.js";
 import { buildCity } from "../world/CityWorld.js";
 import { buildMountain, terrainHeight } from "../world/MountainWorld.js";
-import { createBike } from "../bike/Bike.js";
+import { createBike } from "../bike/Bike.js";\nimport { createTraffic } from "../world/Traffic.js";
 
 export class CozyWorld {
   constructor(canvas) {
@@ -19,7 +19,7 @@ export class CozyWorld {
     this.renderer.shadowMap.enabled=false;
     this.scene.add(new THREE.HemisphereLight(0xeaf7ff,0x64745c,2.0));
     const sun=new THREE.DirectionalLight(0xffedcf,2.1);sun.position.set(-90,150,-80);this.scene.add(sun);
-    this.clock=new THREE.Clock();this.routeId=null;this.curve=null;this.bike=null;
+    this.clock=new THREE.Clock();this.routeId=null;this.curve=null;this.bike=null;this.traffic=null;
     this.keys={go:false,brake:false,reverse:false,left:false,right:false};
     this.cameraDistance=7.2;this.cameraPitch=.22;this.cameraYaw=0;this.dragging=false;this.lastPointer={x:0,y:0};
     this.cameraTarget=new THREE.Vector3();
@@ -74,7 +74,7 @@ export class CozyWorld {
     }
   }
   chooseRoute(id){
-    this.clearWorld();this.routeId=id;const route=ROUTES[id];
+    this.clearWorld();this.traffic=null;this.routeId=id;const route=ROUTES[id];
     const points=route.points.map(([x,y,z])=>new THREE.Vector3(x,id==="mountain"?terrainHeight(x,z)+.18:y,z));
     if(id==="bsd"){
       this.scene.background.set(0xa8cbd7);this.scene.fog.color.set(0xa8cbd7);this.scene.fog.near=95;this.scene.fog.far=520;
@@ -82,7 +82,7 @@ export class CozyWorld {
       this.scene.background.set(0xa9c6d0);this.scene.fog.color.set(0xa9c6d0);this.scene.fog.near=100;this.scene.fog.far=560;buildMountain(this.scene);
     }
     this.curve=buildRoad(this.scene,points,{width:id==="bsd"?13.5:8.5});
-    if(id==="bsd")buildCity(this.scene,this.curve);
+    if(id==="bsd"){buildCity(this.scene,this.curve);this.traffic=createTraffic(this.scene,this.curve,12);}
     const start=this.curve.getPointAt(.025),tan=this.curve.getTangentAt(.025);
     const ground=(x,z)=>id==="mountain"?terrainHeight(x,z)+.18:0;
     this.bike=createBike(this.scene,ground);
@@ -97,7 +97,7 @@ export class CozyWorld {
     requestAnimationFrame(()=>this.loop());
     const dt=Math.min(this.clock.getDelta(),.04);
     if(this.bike){
-      const state=this.bike.update(dt,this.keys);
+      const state=this.bike.update(dt,this.keys);\n      if(this.traffic)this.traffic.update(dt);
       const angle=state.heading+this.cameraYaw,horizontal=Math.cos(this.cameraPitch)*this.cameraDistance;
       const pos=this.bike.position;
       const desired=new THREE.Vector3(pos.x-Math.sin(angle)*horizontal,pos.y+1.1+Math.sin(this.cameraPitch)*this.cameraDistance,pos.z-Math.cos(angle)*horizontal);
