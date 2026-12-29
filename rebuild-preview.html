@@ -38,7 +38,7 @@ button.active{background:#e6b35e;color:#24352c;border-color:#fff}
 <canvas id="view"></canvas><div id="panel"><div><div class="brand">COZY RIDE</div><div class="sub">WORLD REBUILD • THIRD-PERSON WORLD PREVIEW</div></div></div>
 <div id="notice">FREE RIDE • SEPEDA GRAVEL • KAMERA ORANG KETIGA</div><button id="changeMap" type="button">↩ GANTI MAP</button><button id="changeBike" type="button">🚲 GANTI SEPEDA</button><div id="bikeMenu"><strong>PILIH JENIS SEPEDA</strong><button class="bikeChoice" data-bike="road">Road Bike</button><button class="bikeChoice" data-bike="folding">Sepeda Lipat</button><button class="bikeChoice active" data-bike="gravel">Gravel Bike</button><button class="bikeChoice" data-bike="commuter">Commuter Bike</button></div><div id="speedbox"><span id="speed">0</span> <small>km/j</small></div><div id="cameraTools"><button class="camBtn" id="camOut">−</button><button class="camBtn" id="camReset">⟳</button><button class="camBtn" id="camIn">+</button></div>
 <div id="routes" aria-label="Pilih dunia"><button id="bsd" class="route-card active" data-route="bsd"><span class="route-top">KOTA • INDONESIA</span><span class="selected">DIPILIH ✓</span><span class="route-copy"><strong>BSD CITY</strong><small>Boulevard modern · kawasan tropis · lalu lintas kota</small></span></button><button id="mountain" class="route-card" data-route="mountain"><span class="route-top">ALAM • INDONESIA</span><span class="selected">DIPILIH ✓</span><span class="route-copy"><strong>PEGUNUNGAN</strong><small>Jalan berkelok · hutan hijau · panorama bukit</small></span></button></div><div id="controls"><div class="cluster"><button class="ctrl" data-key="left">‹</button><button class="ctrl" data-key="right">›</button></div><div class="cluster"><button class="ctrl" data-key="brake">−</button><button class="ctrl" data-key="reverse">▼</button><button class="ctrl long" data-key="go">▲</button></div></div>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <div id="loadError" role="status" style="display:none;position:fixed;z-index:20;left:16px;right:16px;top:104px;margin:auto;max-width:520px;padding:12px 14px;border:1px solid #ffffff66;border-radius:12px;background:#17352cee;color:#fff;font:12px/1.45 system-ui,sans-serif;box-shadow:0 8px 28px #10251e66"></div>
 <script>
 (() => {
@@ -82,7 +82,7 @@ try{
   if(typeof CozyWorldClass!=="function")throw new Error("Class CozyWorld tidak ditemukan");
   window.dispatchEvent(new Event("cozy:ready"));
 }catch(error){report(error);}
-window.addEventListener("cozy:select-bike",event=>{if(!game?.bike)return;game.bike.setBikeType(event.detail);});
+window.addEventListener("cozy:select-bike",event=>{if(!game?.bike)return;game.bike.setBikeType(event.detail).catch(error=>window.dispatchEvent(new CustomEvent("cozy:error",{detail:"Model sepeda gagal dimuat: "+(error?.message||"kesalahan tidak diketahui")+". Coba pilih lagi setelah koneksi stabil."})));});
 window.addEventListener("cozy:select-route",event=>{
   const id=event.detail;
   try{
