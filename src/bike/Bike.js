@@ -68,7 +68,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
   ktx2Loader.setTranscoderPath("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/");
   if(renderer){ktx2Loader.detectSupport(renderer);loader.setKTX2Loader(ktx2Loader);}
   let modelRoot=null,mixer=null,rideAction=null,forkNode=null,pedalNodes=null;
-  let riderModel=null,riderType='male',riderBones={},riderBase={},riderLegData={};
+  let riderModel=null,riderType='male',riderBones={},riderBase={},riderLegData={},riderArmData={};
   let currentType=BIKE_MODELS[initialType]?initialType:"gravel";
   let activeConfig=BIKE_MODELS[currentType],loadToken=0;
   let velocity=0,heading=0,ridePhase=0,riderLean=0;
@@ -87,8 +87,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
     }
     const set=(key,x=0,y=0,z=0)=>{const bone=riderBones[key],base=riderBase[key];if(bone&&base)bone.rotation.set(base.x+x,base.y+y,base.z+z);};
     set("spine",-.34);set("chest",-.30);set("neck",.12);
-    set("armL",0,-1.02,.10);set("armR",0,1.02,-.10);
-    set("forearmL",-.72);set("forearmR",-.72);
+
 
   }
   async function loadRider(type){
@@ -98,13 +97,19 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
     const previous=riderModel;riderRoot.clear();riderRoot.add(next);riderModel=next;riderType=type;
     poseRider(type);applyRiderFit(activeConfig);
     riderModel.updateMatrixWorld(true);riderRoot.updateMatrixWorld(true);
-    riderLegData={};
+    riderLegData={};riderArmData={};
     for(const side of ["L","R"]){
       const upper=riderBones["thigh"+side],lower=riderBones["calf"+side],foot=riderBones["foot"+side];
       if(!upper||!lower||!foot)continue;
       const p1=upper.getWorldPosition(new THREE.Vector3()),p2=lower.getWorldPosition(new THREE.Vector3()),p3=foot.getWorldPosition(new THREE.Vector3());
       riderRoot.worldToLocal(p1);riderRoot.worldToLocal(p2);riderRoot.worldToLocal(p3);
       riderLegData[side]={upper,lower,foot,upperLength:p1.distanceTo(p2),lowerLength:p2.distanceTo(p3),upperChild:lower.position.clone(),lowerChild:foot.position.clone()};
+      const arm=riderBones["arm"+side],forearm=riderBones["forearm"+side],hand=riderBones["hand"+side];
+      if(arm&&forearm&&hand){
+        const a1=arm.getWorldPosition(new THREE.Vector3()),a2=forearm.getWorldPosition(new THREE.Vector3()),a3=hand.getWorldPosition(new THREE.Vector3());
+        riderRoot.worldToLocal(a1);riderRoot.worldToLocal(a2);riderRoot.worldToLocal(a3);
+        riderArmData[side]={upper:arm,lower:forearm,hand,upperLength:a1.distanceTo(a2),lowerLength:a2.distanceTo(a3),upperChild:forearm.position.clone(),lowerChild:hand.position.clone()};
+      }
     }
     if(previous)disposeObject(previous);return true;
   }
@@ -222,6 +227,30 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
         if(baseFoot)data.foot.rotation.set(baseFoot.x,baseFoot.y,baseFoot.z);
       };
       solveLeg("L",0);solveLeg("R",Math.PI);
+      const solveArm=(side)=>{
+        const data=riderArmData[side];if(!data)return;
+        const targetBike=new THREE.Vector3(side==="L"?-.31:.31,config.handleY+.045,config.handleZ);
+        const target=riderRoot.worldToLocal(targetBike);
+        const shoulder=data.upper.getWorldPosition(new THREE.Vector3());riderRoot.worldToLocal(shoulder);
+        const delta=target.clone().sub(shoulder),distance=delta.length();if(distance<.001)return;
+        const minReach=Math.abs(data.upperLength-data.lowerLength)+.001,maxReach=data.upperLength+data.lowerLength-.002;
+        delta.setLength(THREE.MathUtils.clamp(distance,minReach,maxReach));
+        const d=delta.length(),u=delta.clone().normalize();
+        const plane=new THREE.Vector3(0,-1,0).addScaledVector(u,u.y);
+        if(plane.lengthSq()<.001)plane.set(side==="L"?-1:1,0,0).addScaledVector(u,-u.x*(side==="L"?-1:1));
+        plane.normalize();
+        const along=(data.upperLength*data.upperLength-data.lowerLength*data.lowerLength+d*d)/(2*d);
+        const height=Math.sqrt(Math.max(.0001,data.upperLength*data.upperLength-along*along));
+        const elbow=shoulder.clone().addScaledVector(u,along).addScaledVector(plane,height);
+        const upperQ=data.upper.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+        const upperDir=elbow.clone().sub(shoulder).applyQuaternion(upperQ).normalize();
+        data.upper.quaternion.setFromUnitVectors(data.upperChild.clone().normalize(),upperDir);
+        riderModel.updateMatrixWorld(true);
+        const lowerQ=data.lower.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+        const lowerDir=target.clone().sub(elbow).applyQuaternion(lowerQ).normalize();
+        data.lower.quaternion.setFromUnitVectors(data.lowerChild.clone().normalize(),lowerDir);
+      };
+      solveArm("L");solveArm("R");
     }
     return {speed:Math.round(Math.abs(velocity)*3.6),velocity,heading,position};
   }
