@@ -265,6 +265,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
     },
     async setRiderType(type){if(!RIDER_MODELS[type])return false;if(type===riderType&&riderModel)return true;return loadRider(type);},
     get riderType(){return riderType;},
+    debugRider(){const v=k=>{const b=riderBones[k];return b?{name:b.name,rot:b.rotation.toArray(),pos:b.getWorldPosition(new THREE.Vector3()).toArray()}:null;};return {type:riderType,armKeys:Object.keys(riderArmData),legKeys:Object.keys(riderLegData),armL:v('armL'),forearmL:v('forearmL'),handL:v('handL'),armR:v('armR'),forearmR:v('forearmR'),handR:v('handR')};},
     get bikeType(){return currentType;},
     setHeading(value){heading=value;bike.rotation.y=value;},
     get position(){return position;},
