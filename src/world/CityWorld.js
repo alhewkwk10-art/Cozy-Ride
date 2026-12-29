@@ -64,6 +64,8 @@ function makeHomeFacade(style){
 }
 
 export function buildCity(scene,curve){
+  let importedSpot=null;
+  const dummy=new THREE.Object3D();
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(1800,1800),new THREE.MeshStandardMaterial({map:makeCityGroundTexture(),color:0xd4ddc8,roughness:1}));
   ground.rotation.x=-Math.PI/2;ground.position.y=-.16;scene.add(ground);
   const facadeTextures=[0,1,2].map(makeFacade);
