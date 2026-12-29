@@ -105,8 +105,8 @@ export function buildMountain(scene,roadCurve=null,roadWidth=8.5){
     }
     n++;
   }
-  trunks.count=n;trunks.instanceMatrix.needsUpdate=true;trunks.computeBoundingSphere();scene.add(trunks);
-  foliage.forEach(mesh=>{mesh.count=n;mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh);});
+  trunks.count=n;trunks.castShadow=true;trunks.instanceMatrix.needsUpdate=true;trunks.computeBoundingSphere();scene.add(trunks);
+  foliage.forEach(mesh=>{mesh.count=n;mesh.castShadow=true;mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh);});
 
   // Irregular mountain broadleaf trees: five overlapping canopy lobes per tree,
   // with varied offsets and proportions instead of paired perfect spheres.
@@ -126,8 +126,8 @@ export function buildMountain(scene,roadCurve=null,roadWidth=8.5){
       broadCrowns[(i+k)%3].setMatrixAt(broadCounts[(i+k)%3]++,o.matrix);
     }
   }
-  broadTrunks.count=broadN;broadTrunks.instanceMatrix.needsUpdate=true;broadTrunks.computeBoundingSphere();scene.add(broadTrunks);
-  broadCrowns.forEach((mesh,i)=>{mesh.count=broadCounts[i];mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh);});
+  broadTrunks.count=broadN;broadTrunks.castShadow=true;broadTrunks.instanceMatrix.needsUpdate=true;broadTrunks.computeBoundingSphere();scene.add(broadTrunks);
+  broadCrowns.forEach((mesh,i)=>{mesh.count=broadCounts[i];mesh.castShadow=true;mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh);});
   // Natural rock clusters at the forest edge.
   const rocks=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:0x77796e,roughness:1}),180);
   for(let i=0;i<180;i++){
@@ -136,5 +136,5 @@ export function buildMountain(scene,roadCurve=null,roadWidth=8.5){
     o.position.set(x,y+.25,z);o.rotation.set(i*.13,i*.41,i*.08);
     o.scale.set(.45+(i%4)*.18,.3+(i%3)*.12,.4+(i%5)*.13);o.updateMatrix();rocks.setMatrixAt(i,o.matrix);
   }
-  rocks.instanceMatrix.needsUpdate=true;rocks.computeBoundingSphere();scene.add(rocks);
+  rocks.castShadow=true;rocks.instanceMatrix.needsUpdate=true;rocks.computeBoundingSphere();scene.add(rocks);
 }
