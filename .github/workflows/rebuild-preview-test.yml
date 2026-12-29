@@ -50,7 +50,7 @@ jobs:
               hasTouch: true
             });
             const errors = [];
-            page.on('pageerror', e => errors.push(e.message));
+            page.on('pageerror', e => errors.push(e.stack || e.message));
             page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
             try {
               const response = await page.goto('http://127.0.0.1:4173/rebuild-preview.html', { waitUntil: 'networkidle', timeout: 60000 });
