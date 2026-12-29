@@ -3,7 +3,8 @@ import { ROUTES } from "../world/RouteCatalog.js";
 import { buildRoad } from "../world/RoadSystem.js";
 import { buildCity } from "../world/CityWorld.js";
 import { buildMountain, terrainHeight } from "../world/MountainWorld.js";
-import { createBike } from "../bike/Bike.js";\nimport { createTraffic } from "../world/Traffic.js";
+import { createBike } from "../bike/Bike.js";
+import { createTraffic } from "../world/Traffic.js";
 
 export class CozyWorld {
   constructor(canvas) {
@@ -97,7 +98,8 @@ export class CozyWorld {
     requestAnimationFrame(()=>this.loop());
     const dt=Math.min(this.clock.getDelta(),.04);
     if(this.bike){
-      const state=this.bike.update(dt,this.keys);\n      if(this.traffic)this.traffic.update(dt);
+      const state=this.bike.update(dt,this.keys);
+      if(this.traffic)this.traffic.update(dt);
       const angle=state.heading+this.cameraYaw,horizontal=Math.cos(this.cameraPitch)*this.cameraDistance;
       const pos=this.bike.position;
       const desired=new THREE.Vector3(pos.x-Math.sin(angle)*horizontal,pos.y+1.1+Math.sin(this.cameraPitch)*this.cameraDistance,pos.z-Math.cos(angle)*horizontal);
