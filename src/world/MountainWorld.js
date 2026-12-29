@@ -2,7 +2,7 @@ import * as THREE from "three";
 export const terrainHeight=(x,z)=>2.4*Math.sin(x*.018+z*.006)+3.8*Math.sin(z*.012)+1.5*Math.cos(x*.035-z*.01);
 export function buildMountain(scene) {
   const size=1500,div=180,g=new THREE.PlaneGeometry(size,size,div,div),p=g.attributes.position;
-  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getY(i);p.setZ(i,terrainHeight(x,z));}
+  for(let i=0;i<p.count;i++){const x=p.getX(i),z=-p.getY(i);p.setZ(i,terrainHeight(x,z));}
   g.rotateX(-Math.PI/2);g.computeVertexNormals();
   const terrain=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x6e9661,roughness:1}));terrain.position.y=-.05;terrain.receiveShadow=true;scene.add(terrain);
   const trunkMat=new THREE.MeshStandardMaterial({color:0x604a35}),leafMat=new THREE.MeshStandardMaterial({color:0x315f3c,roughness:1});
