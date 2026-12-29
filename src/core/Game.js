@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { ROUTES } from "../world/RouteCatalog.js";
 import { buildRoad } from "../world/RoadSystem.js";
 import { buildCity } from "../world/CityWorld.js";
-import { buildMountain } from "../world/MountainWorld.js";
+import { buildMountain, terrainHeight } from "../world/MountainWorld.js";
 
 export class CozyWorld {
   constructor(canvas) {
@@ -19,7 +19,7 @@ export class CozyWorld {
   clearWorld(){while(this.scene.children.length>2){const o=this.scene.children[this.scene.children.length-1];this.scene.remove(o);if(o.geometry)o.geometry.dispose();}}
   chooseRoute(id){
     this.clearWorld();this.routeId=id;const route=ROUTES[id];
-    const points=route.points.map(([x,y,z])=>new THREE.Vector3(x,y,z));
+    const points=route.points.map(([x,y,z])=>new THREE.Vector3(x,id==="mountain"?terrainHeight(x,z)+.18:y,z));
     if(id==="bsd"){this.scene.background.set(0xa8cbd7);this.scene.fog.color.set(0xa8cbd7);this.scene.fog.near=95;this.scene.fog.far=520;buildCity(this.scene);}
     else{this.scene.background.set(0xa9c6d0);this.scene.fog.color.set(0xa9c6d0);this.scene.fog.near=100;this.scene.fog.far=560;buildMountain(this.scene);}
     this.curve=buildRoad(this.scene,points,{width:id==="bsd"?13.5:8.5});
