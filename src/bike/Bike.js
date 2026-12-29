@@ -55,43 +55,13 @@ function disposeObject(object){
 export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
   const bike=new THREE.Group();scene.add(bike);
   const bikeVisual=new THREE.Group();bikeVisual.position.y=.085;bike.add(bikeVisual);
-  const riderBody=new THREE.Group();bike.add(riderBody);
-  const riderMat=mat(0xd9a45b,.86),skin=mat(0xb9825f,.8),dark=mat(0x202626,.72);
-  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.48,4,8),riderMat);
-  torso.position.set(0,1.55,-.05);torso.rotation.x=-.48;torso.castShadow=true;riderBody.add(torso);
-  const headMesh=new THREE.Mesh(new THREE.SphereGeometry(.16,16,12),skin);
-  headMesh.position.set(0,1.95,.12);headMesh.castShadow=true;riderBody.add(headMesh);
-  const helmet=new THREE.Mesh(new THREE.SphereGeometry(.18,16,10,0,Math.PI*2,0,Math.PI/2),mat(0xe5e8df));
-  helmet.position.set(0,2.04,.12);helmet.castShadow=true;riderBody.add(helmet);
-
-  // Rider arms follow the selected model's real handlebar pivot.
-  const steeringPivot=new THREE.Group();bike.add(steeringPivot);
-  for(const side of [-1,1]){
-    const shoulder=[side*.15,.30,-.42],elbow=[side*.27,.13,-.18],hand=[side*.31,0,0];
-    tube(steeringPivot,shoulder,elbow,.065,riderMat);
-    tube(steeringPivot,elbow,hand,.052,riderMat);
-    const glove=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),dark);
-    glove.position.set(...hand);steeringPivot.add(glove);
-    const sleeve=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),riderMat);
-    sleeve.position.set(...shoulder);steeringPivot.add(sleeve);
-  }
-
-  const riderLegs=[];
-  for(const side of [-1,1]){
-    const legGroup=new THREE.Group();bike.add(legGroup);
-    const upper=tube(legGroup,[0,0,0],[0,-.40,.12],.095,dark);
-    const lower=tube(legGroup,[0,-.40,.12],[0,-.80,.10],.065,dark);
-    const shoe=new THREE.Mesh(new THREE.BoxGeometry(.13,.10,.24),dark);
-    legGroup.add(shoe);
-    riderLegs.push({group:legGroup,side,upper,lower,shoe});
-  }
-  riderLegs.forEach(leg=>{
-    leg.upper.userData.baseLength=leg.upper.geometry.parameters.height;
-    leg.lower.userData.baseLength=leg.lower.geometry.parameters.height;
-  });
-
+  const riderRoot=new THREE.Group();bike.add(riderRoot);
+  const RIDER_MODELS={
+    male:{url:"https://cdn.mint.gg/moving-free/v1/hyu8qj6w1pa4397i/mint-animated-road-cyclist-character.glb",scale:.95,hipY:.9107,bones:{spine:"Spine",chest:"Chest",neck:"Neck",armL:"LeftUpperArm",forearmL:"LeftLowerArm",armR:"RightUpperArm",forearmR:"RightLowerArm",thighL:"LeftUpperLeg",calfL:"LeftLowerLeg",footL:"LeftFoot",thighR:"RightUpperLeg",calfR:"RightLowerLeg",footR:"RightFoot"}},
+    female:{url:"https://tevy.dev/models/cyclist/v1/lod0.glb",scale:1,hipY:.8851,bones:{spine:"spine",chest:"chest",neck:"neck",armL:"upperarm_L",forearmL:"forearm_L",armR:"upperarm_R",forearmR:"forearm_R",thighL:"thigh_L",calfL:"calf_L",footL:"foot_L",thighR:"thigh_R",calfR:"calf_R",footR:"foot_R"}}
+  };
   const loader=new GLTFLoader();
-  let modelRoot=null,mixer=null,rideAction=null,forkNode=null,pedalNodes=null;
+  let modelRoot=null,mixer=null,rideAction=null,forkNode=null,pedalNodes=null;\n  let riderModel=null,riderType='male',riderBones={},riderBase={};
   let currentType=BIKE_MODELS[initialType]?initialType:"gravel";
   let activeConfig=BIKE_MODELS[currentType],loadToken=0;
   let velocity=0,heading=0,ridePhase=0,riderLean=0;
@@ -99,12 +69,30 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
   const position=bike.position;
 
   function applyRiderFit(config){
-    const hipY=config.saddleY+.12;
-    riderBody.position.y=-.5;
-    steeringPivot.position.set(0,config.handleY+.085,config.handleZ);
-    riderLegs.forEach(leg=>leg.group.position.set(leg.side*.11,hipY,config.saddleZ+.09));
+    const def=RIDER_MODELS[riderType];
+    riderRoot.position.set(0,config.saddleY+.12-def.hipY*def.scale,config.saddleZ+.09);
   }
-
+  function poseRider(type){
+    riderBones={};riderBase={};
+    for(const [key,name] of Object.entries(RIDER_MODELS[type].bones)){
+      const bone=riderModel?.getObjectByName(name)||null;riderBones[key]=bone;
+      if(bone)riderBase[key]=bone.rotation.clone();
+    }
+    const set=(key,x=0,y=0,z=0)=>{const bone=riderBones[key],base=riderBase[key];if(bone&&base)bone.rotation.set(base.x+x,base.y+y,base.z+z);};
+    set("spine",-.34);set("chest",-.30);set("neck",.12);
+    set("armL",0,-1.02,.10);set("armR",0,1.02,-.10);
+    set("forearmL",-.72);set("forearmR",-.72);
+    set("thighL",-1.02);set("thighR",-1.02);
+    set("calfL",1.46);set("calfR",1.46);
+    set("footL",.12);set("footR",.12);
+  }
+  async function loadRider(type){
+    const def=RIDER_MODELS[type];if(!def)throw new Error("Karakter tidak dikenal");
+    const gltf=await loader.loadAsync(def.url),next=gltf.scene;next.name="CozyRideRider_"+type;next.scale.setScalar(def.scale);
+    next.traverse(child=>{if(child.isMesh){child.castShadow=true;child.receiveShadow=true;}});
+    const previous=riderModel;riderRoot.clear();riderRoot.add(next);riderModel=next;riderType=type;
+    poseRider(type);applyRiderFit(activeConfig);if(previous)disposeObject(previous);return true;
+  }
   async function loadBikeModel(type){
     const config=BIKE_MODELS[type];
     if(!config)throw new Error("Jenis sepeda tidak dikenal");
@@ -160,12 +148,10 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
       bike.position.z+=Math.cos(heading)*velocity*dt;
     }
     bike.position.y=groundHeight(bike.position.x,bike.position.z);
-    steeringPivot.rotation.y=steer*.42;
+
     const targetLean=-steer*(Math.min(Math.abs(velocity)/5,1)*.34);
     riderLean+=(targetLean-riderLean)*Math.min(1,dt*5);
-    torso.rotation.z=riderLean;
-    headMesh.rotation.z=riderLean*.55;
-    helmet.rotation.z=riderLean*.55;
+    riderRoot.rotation.z=riderLean*.42;
     bike.rotation.y=heading;
     bike.rotation.z=-riderLean;
 
@@ -181,35 +167,14 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel"){
     if(forkNode)forkNode.rotation.y=steer*.48;
 
     const config=activeConfig;
-    const hipY=config.saddleY+.12;
-    bike.updateMatrixWorld(true);
-    riderLegs.forEach(leg=>{
-      const phase=ridePhase+(leg.side<0?Math.PI:0);
-      const pedalNode=leg.side>0?pedalNodes?.left:pedalNodes?.right;
-      let pedalBike;
-      if(pedalNode){
-        pedalNode.getWorldPosition(pedalWorld);
-        bike.worldToLocal(pedalWorld);
-        pedalBike=[pedalWorld.x,pedalWorld.y,pedalWorld.z];
-      }else{
-        pedalBike=[
-          leg.side*.08,
-          config.crankY+config.pedalRadius*Math.cos(phase),
-          config.crankZ+config.pedalRadius*Math.sin(phase)
-        ];
-      }
-      const hipBike=[leg.side*.11,hipY,config.saddleZ+.09];
-      const foot=[
-        pedalBike[0]-hipBike[0],
-        pedalBike[1]-hipBike[1],
-        pedalBike[2]-hipBike[2]
-      ];
-      const knee=[leg.side*.025,foot[1]*.52,foot[2]*.52+.14];
-      setBone(leg.upper,[0,0,0],knee);
-      setBone(leg.lower,knee,foot);
-      leg.shoe.position.set(foot[0],foot[1]-.015,foot[2]+.045);
-      leg.shoe.rotation.x=phase;
-    });
+    if(riderModel){
+      const cycle=ridePhase;
+      const animate=(key,base,amp,offset=0)=>{const bone=riderBones[key],r=riderBase[key];if(!bone||!r)return;bone.rotation.x=r.x+base+Math.sin(cycle+offset)*amp;};
+      animate("thighL",-1.02,.34,0);animate("thighR",-1.02,.34,Math.PI);
+      animate("calfL",1.46,.48,0);animate("calfR",1.46,.48,Math.PI);
+      animate("footL",.12,.12,0);animate("footR",.12,.12,Math.PI);
+      applyRiderFit(config);
+    }
     return {speed:Math.round(Math.abs(velocity)*3.6),velocity,heading,position};
   }
 
