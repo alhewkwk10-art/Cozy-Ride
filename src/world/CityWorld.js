@@ -1,5 +1,18 @@
 import * as THREE from "three";
 
+function makeCityGroundTexture(){
+  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=512;
+  const ctx=canvas.getContext("2d");ctx.fillStyle="#718b64";ctx.fillRect(0,0,512,512);
+  let seed=9271;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+  for(let i=0;i<12000;i++){
+    const x=rand()*512,y=rand()*512,r=.4+rand()*2.4;
+    ctx.fillStyle=rand()>.5?"rgba(37,72,42,.18)":"rgba(207,190,139,.16)";
+    ctx.beginPath();ctx.ellipse(x,y,r,r*.65,rand()*3,0,Math.PI*2);ctx.fill();
+  }
+  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(12,12);tex.anisotropy=4;return tex;
+}
+
 function makeFacade(style){
   const canvas=document.createElement("canvas");canvas.width=256;canvas.height=512;
   const ctx=canvas.getContext("2d");
@@ -30,7 +43,7 @@ function makeFacade(style){
 }
 
 export function buildCity(scene,curve){
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(1800,1800),new THREE.MeshStandardMaterial({color:0x78936e,roughness:1}));
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(1800,1800),new THREE.MeshStandardMaterial({map:makeCityGroundTexture(),color:0xd4ddc8,roughness:1}));
   ground.rotation.x=-Math.PI/2;ground.position.y=-.16;scene.add(ground);
   const facadeTextures=[0,1,2].map(makeFacade);
   const facadeMaterials=facadeTextures.map((map,i)=>new THREE.MeshStandardMaterial({map,roughness:i===0?.48:.78,metalness:i===0?.12:.02}));
