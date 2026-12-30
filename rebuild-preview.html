@@ -51,34 +51,31 @@ button.active{background:#e6b35e;color:#24352c;border-color:#fff}
 <div id="loadError" role="status" style="display:none;position:fixed;z-index:20;left:16px;right:16px;top:104px;margin:auto;max-width:520px;padding:12px 14px;border:1px solid #ffffff66;border-radius:12px;background:#17352cee;color:#fff;font:12px/1.45 system-ui,sans-serif;box-shadow:0 8px 28px #10251e66"></div>
 <script>
 (() => {
-  const routes=document.getElementById("routes"), errorBox=document.getElementById("loadError");
-  const changeMap=document.getElementById("changeMap");
-  const changeBike=document.getElementById("changeBike"),bikeMenu=document.getElementById("bikeMenu");
-  const changeRider=document.getElementById("changeRider"),riderMenu=document.getElementById("riderMenu");
-  changeRider.addEventListener("click",()=>{riderMenu.style.display=riderMenu.style.display==="block"?"none":"block";});
-  riderMenu.querySelectorAll("[data-rider]").forEach(button=>button.addEventListener("click",()=>{window.dispatchEvent(new CustomEvent("cozy:select-rider",{detail:button.dataset.rider}));riderMenu.style.display="none";}));
-  changeBike.addEventListener("click",()=>{bikeMenu.style.display=bikeMenu.style.display==="block"?"none":"block";});
-  bikeMenu.querySelectorAll("[data-bike]").forEach(button=>button.addEventListener("click",()=>{window.dispatchEvent(new CustomEvent("cozy:select-bike",{detail:button.dataset.bike}));bikeMenu.style.display="none";}));
-  changeMap.addEventListener("click",()=>{
-    routes.style.display="grid";
-    changeMap.style.display="none";
+  const errorBox=document.getElementById("loadError");
+  let selectedBike="gravel",selectedRider="male",selectedRoute="bsd",moduleReady=false;
+  const startButton=document.getElementById("startRide");
+  const showError=message=>{errorBox.textContent=message;errorBox.style.display="block";};
+  document.querySelectorAll("[data-route]").forEach(button=>button.addEventListener("click",()=>{
+    selectedRoute=button.dataset.route;
+    document.querySelectorAll(".route-card").forEach(item=>item.classList.toggle("active",item===button));
+  }));
+  document.querySelectorAll("[data-bike]").forEach(button=>button.addEventListener("click",()=>{
+    selectedBike=button.dataset.bike;
+    document.querySelectorAll(".bikeChoice").forEach(item=>item.classList.toggle("active",item===button));
+  }));
+  document.querySelectorAll("[data-rider]").forEach(button=>button.addEventListener("click",()=>{
+    selectedRider=button.dataset.rider;
+    document.querySelectorAll(".riderChoice").forEach(item=>item.classList.toggle("active",item===button));
+  }));
+  startButton.addEventListener("click",()=>{
+    if(!moduleReady){showError("Game sedang disiapkan. Tunggu sebentar lalu tekan MULAI BERMAIN.");return;}
+    startButton.disabled=true;startButton.textContent="MEMUAT PILIHAN...";errorBox.style.display="none";
+    window.dispatchEvent(new CustomEvent("cozy:start",{detail:{route:selectedRoute,bike:selectedBike,rider:selectedRider}}));
   });
-  let moduleReady=false, pendingRoute=null;
-  const showError=(message)=>{errorBox.textContent=message;errorBox.style.display="block";};
-  window.addEventListener("cozy:ready",()=>{moduleReady=true;if(pendingRoute)window.dispatchEvent(new CustomEvent("cozy:select-route",{detail:pendingRoute}));});
-  window.addEventListener("cozy:error",e=>showError(e.detail||"Game gagal dimuat. Muat ulang halaman dan coba lagi."));
+  window.addEventListener("cozy:ready",()=>{moduleReady=true;});
+  window.addEventListener("cozy:error",e=>{showError(e.detail||"Game gagal dimuat. Muat ulang halaman dan coba lagi.");startButton.disabled=false;startButton.textContent="COBA LAGI";});
   window.addEventListener("error",e=>{if(e.message)showError("Terjadi kesalahan saat memuat game: "+e.message);});
-  window.addEventListener("unhandledrejection",e=>showError("Komponen game gagal dimuat. Periksa koneksi internet lalu muat ulang halaman."));
-  for(const id of ["bsd","mountain"]){
-    const button=document.getElementById(id);
-    button.addEventListener("click",()=>{
-      document.querySelectorAll(".route-card").forEach(b=>b.classList.toggle("active",b.id===id));
-      errorBox.style.display="none";
-      pendingRoute=id;
-      if(moduleReady)window.dispatchEvent(new CustomEvent("cozy:select-route",{detail:id}));
-      else showError("Sedang menyiapkan dunia 3D… Jika pesan ini tidak berubah, komponen 3D belum berhasil dimuat. Periksa koneksi lalu muat ulang.");
-    });
-  }
+  window.addEventListener("unhandledrejection",()=>showError("Komponen game gagal dimuat. Periksa koneksi internet lalu muat ulang."));
 })();
 </script>
 <script type="module">
@@ -89,28 +86,27 @@ const report=(error)=>{
   window.dispatchEvent(new CustomEvent("cozy:error",{detail:"Komponen 3D gagal dimuat: "+(error?.message||String(error))+". Periksa koneksi internet, lalu muat ulang."}));
 };
 try{
-  const module=await import("./src/core/Game.js?v=20261229-cyclist-avatars-final");
+  const module=await import("./src/core/Game.js?v=20261230-pre-ride-selection");
   CozyWorldClass=module.CozyWorld;
   if(typeof CozyWorldClass!=="function")throw new Error("Class CozyWorld tidak ditemukan");
   window.dispatchEvent(new Event("cozy:ready"));
 }catch(error){report(error);}
-window.addEventListener("cozy:select-bike",async event=>{if(!game?.bike)return;const type=event.detail,choice=[...document.querySelectorAll(".bikeChoice")].find(button=>button.dataset.bike===type);document.getElementById("notice").textContent="MEMUAT MODEL SEPEDA...";try{const loaded=await game.bike.setBikeType(type);if(!loaded)return;document.querySelectorAll(".bikeChoice").forEach(button=>button.classList.toggle("active",button.dataset.bike===type));document.getElementById("notice").textContent="FREE RIDE • "+(choice?.textContent||type).toUpperCase()+" • KAMERA ORANG KETIGA";}catch(error){window.dispatchEvent(new CustomEvent("cozy:error",{detail:"Model sepeda gagal dimuat: "+(error?.message||"kesalahan tidak diketahui")+". Coba pilih lagi setelah koneksi stabil."}));}});
-window.addEventListener("cozy:select-rider",async event=>{if(!game?.bike)return;const type=event.detail,choice=[...document.querySelectorAll(".riderChoice")].find(button=>button.dataset.rider===type);document.getElementById("notice").textContent="MEMUAT KARAKTER...";try{const loaded=await game.bike.setRiderType(type);if(!loaded)return;document.querySelectorAll(".riderChoice").forEach(button=>button.classList.toggle("active",button.dataset.rider===type));document.getElementById("notice").textContent="FREE RIDE • KARAKTER "+(choice?.textContent||type).toUpperCase()+" • KAMERA ORANG KETIGA";}catch(error){window.dispatchEvent(new CustomEvent("cozy:error",{detail:"Karakter gagal dimuat: "+(error?.message||"kesalahan tidak diketahui")+". Coba pilih lagi."}));}});
-window.addEventListener("cozy:select-route",event=>{
-  const id=event.detail;
+window.addEventListener("cozy:start",async event=>{
+  const {route,bike,rider}=event.detail;
   try{
     if(startupError)throw startupError;
     if(!CozyWorldClass)throw new Error("Modul 3D belum siap");
-    if(!game){game=new CozyWorldClass(document.getElementById("view"));if(id!=="bsd")game.chooseRoute(id);}
-    else game.chooseRoute(id);
+    if(!game)game=new CozyWorldClass(document.getElementById("view"),{route,bikeType:bike,riderType:rider});
+    document.getElementById("notice").textContent="MEMUAT DUNIA & KARAKTER...";
+    await game.bike.ready;
     document.getElementById("routes").style.display="none";
-    document.getElementById("changeMap").style.display="block";
-    document.getElementById("changeBike").style.display="block";
-    document.getElementById("changeRider").style.display="block";
+    document.getElementById("controls").style.display="flex";
+    document.getElementById("cameraTools").style.display="flex";
+    document.getElementById("notice").textContent="FREE RIDE • "+bike.toUpperCase()+" • "+(rider==="male"?"LAKI-LAKI":"PEREMPUAN");
     document.getElementById("loadError").style.display="none";
   }catch(error){
     console.error("Cozy Ride startup failed:",error);
-    window.dispatchEvent(new CustomEvent("cozy:error",{detail:"Dunia gagal dibuka: "+(error?.message||"kesalahan tidak diketahui")+". Coba muat ulang halaman."}));
+    window.dispatchEvent(new CustomEvent("cozy:error",{detail:"Dunia atau pilihan karakter gagal dimuat: "+(error?.message||"kesalahan tidak diketahui")+". Periksa koneksi lalu coba lagi."}));
   }
 });
 </script></body></html>
