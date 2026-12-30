@@ -77,7 +77,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
 
   function applyRiderFit(config){
     const def=RIDER_MODELS[riderType];
-    riderRoot.position.set(0,config.saddleY+.12-def.hipY*def.scale,config.saddleZ+.02);
+    riderRoot.position.set(0,config.saddleY+.08-def.hipY*def.scale,config.saddleZ-.035);
   }
   function poseRider(type){
     riderBones={};riderBase={};
