@@ -253,8 +253,19 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
         const data=riderArmData[side];if(!data)return;
         const shoulderWorld=data.upper.getWorldPosition(new THREE.Vector3());
         const shoulderBike=bike.worldToLocal(shoulderWorld.clone());
-        const gripX=config.handleHalfWidth??.31;
-        const targetBike=new THREE.Vector3(shoulderBike.x<0?-gripX:gripX,config.handleY+.085,config.handleZ);
+        // Use the actual brake-lever grip points from the selected bicycle GLB.
+        // This avoids guessed handlebar coordinates that can leave the rider's hands floating.
+        const gripNode=modelRoot?.getObjectByName(side==="L"?"Brake_Lever_L":"Brake_Lever_R");
+        let targetBike;
+        if(gripNode){
+          const gripWorld=gripNode.getWorldPosition(new THREE.Vector3());
+          targetBike=bike.worldToLocal(gripWorld);
+          targetBike.y-=.015;
+          targetBike.z-=.035;
+        }else{
+          const gripX=config.handleHalfWidth??.31;
+          targetBike=new THREE.Vector3(shoulderBike.x<0?-gripX:gripX,config.handleY+.01,config.handleZ-.04);
+        }
         const target=riderRoot.worldToLocal(bike.localToWorld(targetBike));
         const shoulder=data.upper.getWorldPosition(new THREE.Vector3());riderRoot.worldToLocal(shoulder);
         const delta=target.clone().sub(shoulder),distance=delta.length();if(distance<.001)return;
