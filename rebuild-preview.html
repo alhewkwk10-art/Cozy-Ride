@@ -34,7 +34,7 @@
 .riderChoice{display:block;width:100%;margin:5px 0;padding:10px 12px;text-align:left;border:1px solid #ffffff33;border-radius:10px;background:#ffffff12;color:#fff;font-size:12px}
 .riderChoice.active{background:#e6b35e;color:#24352c;border-color:#fff}
 #changeMap{position:fixed;z-index:6;left:14px;top:58px;width:auto;min-width:112px;padding:10px 13px;border:1px solid #ffffff99;border-radius:12px;background:#17352cdd;color:#fff;font-size:11px;font-weight:900;letter-spacing:.04em;box-shadow:0 5px 18px #14251d55;display:none}
-#cameraTools{position:fixed;right:14px;top:58px;display:none;gap:6px}
+#cameraTools{position:fixed;right:14px;top:58px;display:none;gap:6px}\n#exitRide{position:fixed;left:14px;top:58px;z-index:7;display:none;width:auto;padding:10px 13px;border:1px solid #ffffff99;border-radius:12px;background:#17352cdd;color:#fff;font-size:11px;font-weight:900;letter-spacing:.04em}
 #controls{position:fixed;left:0;right:0;bottom:14px;display:none;justify-content:space-between;padding:0 14px;pointer-events:none}
 .cluster{display:flex;gap:7px;pointer-events:auto}
 .ctrl,.camBtn{border:1px solid #ffffff99;border-radius:50%;background:#17352cbb;color:white;font-weight:900;touch-action:none;user-select:none}
@@ -45,7 +45,7 @@ button.active{background:#e6b35e;color:#24352c;border-color:#fff}
 #notice{position:fixed;left:50%;top:62px;transform:translateX(-50%);padding:8px 12px;border-radius:12px;background:#17352caa;color:white;font-size:11px;white-space:nowrap}
 </style></head><body>
 <canvas id="view"></canvas><div id="panel"><div><div class="brand">COZY RIDE</div><div class="sub">WORLD REBUILD • THIRD-PERSON WORLD PREVIEW</div></div></div>
-<div id="notice">PILIH DUNIA, SEPEDA & KARAKTER</div><div id="speedbox"><span id="speed">0</span> <small>km/j</small></div><div id="cameraTools"><button class="camBtn" id="camOut">−</button><button class="camBtn" id="camReset">⟳</button><button class="camBtn" id="camIn">+</button></div>
+<div id="notice">PILIH DUNIA, SEPEDA & KARAKTER</div><div id="speedbox"><span id="speed">0</span> <small>km/j</small></div><button id="exitRide" type="button">← KELUAR</button><div id="cameraTools"><button class="camBtn" id="camOut">−</button><button class="camBtn" id="camReset">⟳</button><button class="camBtn" id="camIn">+</button></div>
 <div id="routes" aria-label="Persiapan perjalanan"><div class="setup-heading">PERSIAPAN PERJALANAN</div><div class="route-grid"><button id="bsd" class="route-card active" data-route="bsd"><span class="route-top">KOTA • INDONESIA</span><span class="selected">DIPILIH ✓</span><span class="route-copy"><strong>BSD CITY</strong><small>Boulevard modern · kawasan tropis · lalu lintas kota</small></span></button><button id="mountain" class="route-card" data-route="mountain"><span class="route-top">ALAM • INDONESIA</span><span class="selected">DIPILIH ✓</span><span class="route-copy"><strong>PEGUNUNGAN</strong><small>Jalan berkelok · hutan hijau · panorama bukit</small></span></button></div><div class="setup-options"><section class="setup-choice"><strong>PILIH SEPEDA</strong><div class="choice-grid"><button class="bikeChoice" data-bike="road">Road Bike</button><button class="bikeChoice active" data-bike="gravel">Gravel Bike</button><button class="bikeChoice" data-bike="commuter">Commuter</button><button class="bikeChoice" data-bike="folding">Sepeda Lipat</button></div></section><section class="setup-choice"><strong>PILIH KARAKTER</strong><div class="choice-grid"><button class="riderChoice active" data-rider="male">Laki-laki</button><button class="riderChoice" data-rider="female">Perempuan</button></div></section></div><button id="startRide" type="button">MULAI BERMAIN</button></div><div id="controls"><div class="cluster"><button class="ctrl" data-key="left">‹</button><button class="ctrl" data-key="right">›</button></div><div class="cluster"><button class="ctrl" data-key="brake">−</button><button class="ctrl" data-key="reverse">▼</button><button class="ctrl long" data-key="go">▲</button></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <div id="loadError" role="status" style="display:none;position:fixed;z-index:20;left:16px;right:16px;top:104px;margin:auto;max-width:520px;padding:12px 14px;border:1px solid #ffffff66;border-radius:12px;background:#17352cee;color:#fff;font:12px/1.45 system-ui,sans-serif;box-shadow:0 8px 28px #10251e66"></div>
@@ -86,7 +86,7 @@ const report=(error)=>{
   window.dispatchEvent(new CustomEvent("cozy:error",{detail:"Komponen 3D gagal dimuat: "+(error?.message||String(error))+". Periksa koneksi internet, lalu muat ulang."}));
 };
 try{
-  const module=await import("./src/core/Game.js?v=20261230-seat-lift2");
+  const module=await import("./src/core/Game.js?v=20261230-seat-lift3");
   CozyWorldClass=module.CozyWorld;
   if(typeof CozyWorldClass!=="function")throw new Error("Class CozyWorld tidak ditemukan");
   window.dispatchEvent(new Event("cozy:ready"));
@@ -97,16 +97,27 @@ window.addEventListener("cozy:start",async event=>{
     if(startupError)throw startupError;
     if(!CozyWorldClass)throw new Error("Modul 3D belum siap");
     if(!game)game=new CozyWorldClass(document.getElementById("view"),{route,bikeType:bike,riderType:rider});
+    else {game.initialBikeType=bike;game.initialRiderType=rider;game.chooseRoute(route);}
     document.getElementById("notice").textContent="MEMUAT DUNIA & KARAKTER...";
     await game.bike.ready;
     document.getElementById("routes").style.display="none";
     document.getElementById("controls").style.display="flex";
     document.getElementById("cameraTools").style.display="flex";
+    document.getElementById("exitRide").style.display="block";
     document.getElementById("notice").textContent="FREE RIDE • "+bike.toUpperCase()+" • "+(rider==="male"?"LAKI-LAKI":"PEREMPUAN");
     document.getElementById("loadError").style.display="none";
   }catch(error){
     console.error("Cozy Ride startup failed:",error);
     window.dispatchEvent(new CustomEvent("cozy:error",{detail:"Dunia atau pilihan karakter gagal dimuat: "+(error?.message||"kesalahan tidak diketahui")+". Periksa koneksi lalu coba lagi."}));
   }
+});
+document.getElementById("exitRide").addEventListener("click",()=>{
+  document.getElementById("routes").style.display="flex";
+  document.getElementById("controls").style.display="none";
+  document.getElementById("cameraTools").style.display="none";
+  document.getElementById("exitRide").style.display="none";
+  const start=document.getElementById("startRide");start.disabled=false;start.textContent="MULAI BERMAIN";
+  document.getElementById("notice").textContent="PILIH DUNIA, SEPEDA & KARAKTER";
+  document.getElementById("loadError").style.display="none";
 });
 </script></body></html>
