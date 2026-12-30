@@ -22,22 +22,22 @@ const BIKE_MODELS={
   road:{
     url:new URL("../../assets/bikes/road.glb",import.meta.url).href,
     saddleY:.731,saddleZ:-.226,crankY:.266,crankZ:-.089,pedalRadius:.1725,
-    handleY:.89,handleZ:.53
+    handleY:.89,handleZ:.53,handleHalfWidth:.22
   },
   folding:{
     url:new URL("../../assets/bikes/folding.glb",import.meta.url).href,
     saddleY:.491,saddleZ:-.174,crankY:.278,crankZ:-.101,pedalRadius:.16,
-    handleY:1.00,handleZ:.265
+    handleY:1.00,handleZ:.265,handleHalfWidth:.31,riderSeatLift:.48
   },
   gravel:{
     url:new URL("../../assets/bikes/gravel.glb",import.meta.url).href,
     saddleY:.787,saddleZ:-.251,crankY:.280,crankZ:-.096,pedalRadius:.1725,
-    handleY:.95,handleZ:.50
+    handleY:.95,handleZ:.50,handleHalfWidth:.22
   },
   commuter:{
     url:new URL("../../assets/bikes/commuter.glb",import.meta.url).href,
     saddleY:.709,saddleZ:-.263,crankY:.289,crankZ:-.102,pedalRadius:.17,
-    handleY:1.05,handleZ:.12
+    handleY:1.05,handleZ:.12,handleHalfWidth:.30
   }
 };
 
@@ -79,7 +79,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
     const def=RIDER_MODELS[riderType];
     // Raise the pelvis anchor above the saddle so the visible seat area rests on top instead of clipping into it.
     // Leg IK still solves the feet back onto the pedals, preserving the already-correct pedal alignment.
-    riderRoot.position.set(0,config.saddleY+.33-def.hipY*def.scale,config.saddleZ-.035);
+    riderRoot.position.set(0,config.saddleY+(config.riderSeatLift??.33)-def.hipY*def.scale,config.saddleZ-.035);
   }
   function poseRider(type){
     riderBones={};riderBase={};
@@ -253,7 +253,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
         const data=riderArmData[side];if(!data)return;
         const shoulderWorld=data.upper.getWorldPosition(new THREE.Vector3());
         const shoulderBike=bike.worldToLocal(shoulderWorld.clone());
-        const targetBike=new THREE.Vector3(shoulderBike.x<0?-.31:.31,config.handleY+.085,config.handleZ);
+        const gripX=config.handleHalfWidth??.31;\n        const targetBike=new THREE.Vector3(shoulderBike.x<0?-gripX:gripX,config.handleY+.085,config.handleZ);
         const target=riderRoot.worldToLocal(bike.localToWorld(targetBike));
         const shoulder=data.upper.getWorldPosition(new THREE.Vector3());riderRoot.worldToLocal(shoulder);
         const delta=target.clone().sub(shoulder),distance=delta.length();if(distance<.001)return;
