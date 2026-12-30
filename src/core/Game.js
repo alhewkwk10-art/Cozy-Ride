@@ -3,12 +3,14 @@ import { ROUTES } from "../world/RouteCatalog.js";
 import { buildRoad } from "../world/RoadSystem.js";
 import { buildCity } from "../world/CityWorld.js";
 import { buildMountain, terrainHeight } from "../world/MountainWorld.js";
-import { createBike } from "../bike/Bike.js?v=20261229-cyclist-avatars-final";
+import { createBike } from "../bike/Bike.js?v=20261230-pre-ride-selection";
 import { createTraffic } from "../world/Traffic.js";
 
 export class CozyWorld {
-  constructor(canvas) {
+  constructor(canvas, options={}) {
     this.canvas=canvas;
+    this.initialBikeType=options.bikeType||"gravel";
+    this.initialRiderType=options.riderType||"male";
     this.scene=new THREE.Scene();
     this.scene.background=new THREE.Color(0xa8cbd7);
     this.scene.fog=new THREE.Fog(0xa8cbd7,95,520);
@@ -37,7 +39,7 @@ export class CozyWorld {
     this.cameraTarget=new THREE.Vector3();
     this.bindControls();
     addEventListener("resize",()=>this.resize());
-    this.chooseRoute("bsd");
+    this.chooseRoute(options.route||"bsd");
     this.loop();
   }
   bindControls(){
@@ -119,7 +121,7 @@ export class CozyWorld {
       for(const p of mountainRoadSamples){const dx=x-p.x,dz=z-p.z,d=dx*dx+dz*dz;if(d<best){best=d;roadY=p.y;}}
       return roadY-.05;
     };
-    this.bike=createBike(this.scene,ground,"gravel",this.renderer);
+    this.bike=createBike(this.scene,ground,this.initialBikeType,this.renderer,this.initialRiderType);
     this.bike.bike.position.set(start.x,ground(start.x,start.z),start.z);
     this.bike.setHeading(Math.atan2(tan.x,tan.z));
     this.camera.position.set(start.x-tan.x*7,6.5,start.z-tan.z*7);
