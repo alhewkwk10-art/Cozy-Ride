@@ -79,7 +79,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
     const def=RIDER_MODELS[riderType];
     // Raise the pelvis anchor above the saddle so the visible seat area rests on top instead of clipping into it.
     // Leg IK still solves the feet back onto the pedals, preserving the already-correct pedal alignment.
-    riderRoot.position.set(0,config.saddleY+.18-def.hipY*def.scale,config.saddleZ-.035);
+    riderRoot.position.set(0,config.saddleY+.33-def.hipY*def.scale,config.saddleZ-.035);
   }
   function poseRider(type){
     riderBones={};riderBase={};
