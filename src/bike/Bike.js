@@ -77,7 +77,9 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
 
   function applyRiderFit(config){
     const def=RIDER_MODELS[riderType];
-    riderRoot.position.set(0,config.saddleY+.08-def.hipY*def.scale,config.saddleZ-.035);
+    // Raise the pelvis anchor above the saddle so the visible seat area rests on top instead of clipping into it.
+    // Leg IK still solves the feet back onto the pedals, preserving the already-correct pedal alignment.
+    riderRoot.position.set(0,config.saddleY+.18-def.hipY*def.scale,config.saddleZ-.035);
   }
   function poseRider(type){
     riderBones={};riderBase={};
