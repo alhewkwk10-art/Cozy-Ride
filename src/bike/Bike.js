@@ -54,7 +54,7 @@ function disposeObject(object){
   });
 }
 
-export function createBike(scene,groundHeight=()=>0,initialType="gravel",renderer=null){
+export function createBike(scene,groundHeight=()=>0,initialType="gravel",renderer=null,initialRider="male"){
   const bike=new THREE.Group();scene.add(bike);
   const bikeVisual=new THREE.Group();bikeVisual.position.y=.085;bike.add(bikeVisual);
   const riderRoot=new THREE.Group();bike.add(riderRoot);
@@ -68,7 +68,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
   ktx2Loader.setTranscoderPath("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/");
   if(renderer){ktx2Loader.detectSupport(renderer);loader.setKTX2Loader(ktx2Loader);}
   let modelRoot=null,mixer=null,rideAction=null,forkNode=null,pedalNodes=null;
-  let riderModel=null,riderType='male',riderBones={},riderBase={},riderLegData={},riderArmData={};
+  let riderModel=null,riderType=initialRider==='female'?'female':'male',riderBones={},riderBase={},riderLegData={},riderArmData={};
   let currentType=BIKE_MODELS[initialType]?initialType:"gravel";
   let activeConfig=BIKE_MODELS[currentType],loadToken=0;
   let velocity=0,heading=0,ridePhase=0,riderLean=0;
@@ -150,11 +150,17 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
     return true;
   }
 
-  loadRider(riderType).catch(error=>window.dispatchEvent(new CustomEvent('cozy:error',{detail:'Karakter pesepeda gagal dimuat: '+(error?.message||String(error))}))); 
-  loadBikeModel(currentType).catch(error=>{
+  const riderReady=loadRider(riderType).catch(error=>{
+    window.dispatchEvent(new CustomEvent('cozy:error',{detail:'Karakter pesepeda gagal dimuat: '+(error?.message||String(error))}));
+    throw error;
+  });
+  const bikeReady=loadBikeModel(currentType).catch(error=>{
     console.error("Cozy Ride bicycle model failed:",error);
     window.dispatchEvent(new CustomEvent("cozy:error",{detail:"Model sepeda gagal dimuat: "+(error?.message||String(error))+". Periksa koneksi lalu muat ulang."}));
+    throw error;
   });
+  const ready=Promise.all([riderReady,bikeReady]);
+  ready.catch(()=>{});
 
   function update(dt,keys){
     // Keep the established Cozy Ride acceleration, braking, reverse and steering physics.
@@ -264,7 +270,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
   }
 
   return {
-    bike,update,
+    bike,update,ready,
     async setBikeType(type){
       if(!BIKE_MODELS[type])return false;
       if(type===currentType&&modelRoot)return true;
