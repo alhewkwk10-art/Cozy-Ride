@@ -3,7 +3,7 @@ import { ROUTES } from "../world/RouteCatalog.js";
 import { buildRoad } from "../world/RoadSystem.js";
 import { buildCity } from "../world/CityWorld.js";
 import { buildMountain, terrainHeight } from "../world/MountainWorld.js";
-import { createBike } from "../bike/Bike.js?v=20261230-seat-alignment";
+import { createBike } from "../bike/Bike.js?v=20261230-seat-lift2";
 import { createTraffic } from "../world/Traffic.js";
 
 export class CozyWorld {
