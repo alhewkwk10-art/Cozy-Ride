@@ -77,7 +77,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
 
   function applyRiderFit(config){
     const def=RIDER_MODELS[riderType];
-    riderRoot.position.set(0,config.saddleY+.12-def.hipY*def.scale,config.saddleZ+.09);
+    riderRoot.position.set(0,config.saddleY+.12-def.hipY*def.scale,config.saddleZ+.23);
   }
   function poseRider(type){
     riderBones={};riderBase={};
@@ -86,7 +86,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
       if(bone)riderBase[key]=bone.rotation.clone();
     }
     const set=(key,x=0,y=0,z=0)=>{const bone=riderBones[key],base=riderBase[key];if(bone&&base)bone.rotation.set(base.x+x,base.y+y,base.z+z);};
-    set("spine",.34);set("chest",.30);set("neck",-.12);
+    set("spine",.60);set("chest",.55);set("neck",-.12);
 
 
   }
@@ -256,12 +256,17 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
         const along=(data.upperLength*data.upperLength-data.lowerLength*data.lowerLength+d*d)/(2*d);
         const height=Math.sqrt(Math.max(.0001,data.upperLength*data.upperLength-along*along));
         const elbow=shoulder.clone().addScaledVector(u,along).addScaledVector(plane,height);
-        const upperQ=data.upper.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
-        const upperDir=elbow.clone().sub(shoulder).applyQuaternion(upperQ).normalize();
+        const elbowWorld=riderRoot.localToWorld(elbow.clone());
+        const upperParent=data.upper.parent;
+        const shoulderParent=upperParent.worldToLocal(shoulderWorld.clone());
+        const elbowParent=upperParent.worldToLocal(elbowWorld.clone());
+        const upperDir=elbowParent.sub(shoulderParent).normalize();
         data.upper.quaternion.setFromUnitVectors(data.upperChild.clone().normalize(),upperDir);
         riderModel.updateMatrixWorld(true);
-        const lowerQ=data.lower.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
-        const lowerDir=target.clone().sub(elbow).applyQuaternion(lowerQ).normalize();
+        const lowerParent=data.lower.parent;
+        const elbowLower=lowerParent.worldToLocal(elbowWorld.clone());
+        const targetLower=lowerParent.worldToLocal(riderRoot.localToWorld(target.clone()));
+        const lowerDir=targetLower.sub(elbowLower).normalize();
         data.lower.quaternion.setFromUnitVectors(data.lowerChild.clone().normalize(),lowerDir);
       };
       solveArm("L");solveArm("R");
