@@ -77,7 +77,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
 
   function applyRiderFit(config){
     const def=RIDER_MODELS[riderType];
-    riderRoot.position.set(0,config.saddleY+.12-def.hipY*def.scale,config.saddleZ+.23);
+    riderRoot.position.set(0,config.saddleY+.12-def.hipY*def.scale,config.saddleZ+.09);
   }
   function poseRider(type){
     riderBones={};riderBase={};
@@ -86,7 +86,7 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
       if(bone)riderBase[key]=bone.rotation.clone();
     }
     const set=(key,x=0,y=0,z=0)=>{const bone=riderBones[key],base=riderBase[key];if(bone&&base)bone.rotation.set(base.x+x,base.y+y,base.z+z);};
-    set("spine",.60);set("chest",.55);set("neck",-.12);
+    set("spine",.34);set("chest",.30);set("neck",-.12);
 
 
   }
@@ -228,12 +228,20 @@ export function createBike(scene,groundHeight=()=>0,initialType="gravel",rendere
         const along=(data.upperLength*data.upperLength-data.lowerLength*data.lowerLength+d*d)/(2*d);
         const height=Math.sqrt(Math.max(.0001,data.upperLength*data.upperLength-along*along));
         const knee=hip.clone().addScaledVector(u,along).addScaledVector(plane,height);
-        const upperParentQ=data.upper.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
-        const upperDir=knee.clone().sub(hip).applyQuaternion(upperParentQ).normalize();
+        // Convert the IK joint positions into each bone parent's local space.
+        // Applying only the inverse parent rotation is incorrect for nested GLTF rigs:
+        // it makes the legs swing behind the rider instead of following the pedals.
+        const kneeWorld=riderRoot.localToWorld(knee.clone());
+        const upperParent=data.upper.parent;
+        const hipParent=upperParent.worldToLocal(hipWorld.clone());
+        const kneeParent=upperParent.worldToLocal(kneeWorld.clone());
+        const upperDir=kneeParent.sub(hipParent).normalize();
         data.upper.quaternion.setFromUnitVectors(data.upperChild.clone().normalize(),upperDir);
         riderModel.updateMatrixWorld(true);
-        const lowerParentQ=data.lower.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
-        const lowerDir=target.clone().sub(knee).applyQuaternion(lowerParentQ).normalize();
+        const lowerParent=data.lower.parent;
+        const kneeLower=lowerParent.worldToLocal(kneeWorld.clone());
+        const targetLower=lowerParent.worldToLocal(riderRoot.localToWorld(target.clone()));
+        const lowerDir=targetLower.sub(kneeLower).normalize();
         data.lower.quaternion.setFromUnitVectors(data.lowerChild.clone().normalize(),lowerDir);
         const baseFoot=riderBase["foot"+side];
         if(baseFoot)data.foot.rotation.set(baseFoot.x,baseFoot.y,baseFoot.z);
