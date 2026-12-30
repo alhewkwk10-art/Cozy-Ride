@@ -22,17 +22,17 @@ const BIKE_MODELS={
   road:{
     url:new URL("../../assets/bikes/road.glb",import.meta.url).href,
     saddleY:.731,saddleZ:-.226,crankY:.266,crankZ:-.089,pedalRadius:.1725,
-    handleY:.89,handleZ:.53,handleHalfWidth:.22
+    handleY:.89,handleZ:.36,handleHalfWidth:.22
   },
   folding:{
     url:new URL("../../assets/bikes/folding.glb",import.meta.url).href,
     saddleY:.491,saddleZ:-.174,crankY:.278,crankZ:-.101,pedalRadius:.16,
-    handleY:1.00,handleZ:.265,handleHalfWidth:.31,riderSeatLift:.48
+    handleY:1.00,handleZ:.265,handleHalfWidth:.31,riderSeatLift:.62
   },
   gravel:{
     url:new URL("../../assets/bikes/gravel.glb",import.meta.url).href,
     saddleY:.787,saddleZ:-.251,crankY:.280,crankZ:-.096,pedalRadius:.1725,
-    handleY:.95,handleZ:.50,handleHalfWidth:.22
+    handleY:.95,handleZ:.34,handleHalfWidth:.22
   },
   commuter:{
     url:new URL("../../assets/bikes/commuter.glb",import.meta.url).href,
