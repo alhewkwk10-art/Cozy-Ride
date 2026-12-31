@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 function makeCityGroundTexture(){
   const canvas=document.createElement("canvas");canvas.width=512;canvas.height=512;
@@ -88,6 +89,13 @@ export function buildCity(scene,curve){
   const roofMat=new THREE.MeshStandardMaterial({color:0x737a70,roughness:.95});
   const shopMat=new THREE.MeshStandardMaterial({color:0x354e4b,roughness:.75});
   const addBox=(parent,mat,w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);parent.add(m);return m;};
+  // Main building masses use a very small architectural edge radius: softer
+  // silhouettes without turning the city into toy-like chunky blocks.
+  const addBuildingMass=(parent,mat,w,h,d,x,y,z)=>{
+    const radius=Math.min(.11,w*.025,h*.025,d*.025);
+    const mesh=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,radius),mat);
+    mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+  };
   for(let i=0;i<46;i++){
     const t=.025+i*.0205,side=i%2===0?1:-1,style=i%3;
     const p=roadside(Math.min(.97,t),side,style===0?28:style===1?24:31);
@@ -96,8 +104,8 @@ export function buildCity(scene,curve){
     const yaw=Math.atan2(curve.getTangentAt(t).x,curve.getTangentAt(t).z);
     const b=new THREE.Group();b.position.set(p.x,0,p.z);b.rotation.y=yaw;scene.add(b);
     const podiumH=style===2?3.4:4.2;
-    addBox(b,style===2?shopMat:wallMats[style],w,podiumH,d,0,podiumH/2,0);
-    addBox(b,wallMats[style],w*.94,h-podiumH,d*.92,0,podiumH+(h-podiumH)/2,0);
+    addBuildingMass(b,style===2?shopMat:wallMats[style],w,podiumH,d,0,podiumH/2,0);
+    addBuildingMass(b,wallMats[style],w*.94,h-podiumH,d*.92,0,podiumH+(h-podiumH)/2,0);
     // Floor-by-floor balcony bands on selected residential and office elevations.
     const floors=Math.max(2,Math.floor((h-podiumH)/3.2));
     for(let floor=1;floor<floors;floor++){
