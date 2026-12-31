@@ -29,7 +29,11 @@ function makeFacade(style){
     const grad=ctx.createLinearGradient(x,y,x+w,y+h);
     grad.addColorStop(0,"#89a9a8");grad.addColorStop(.45,p.glass);grad.addColorStop(1,"#172f3b");
     ctx.fillStyle=grad;ctx.fillRect(x,y,w,h);
-    ctx.fillStyle="rgba(244,249,238,.38)";ctx.fillRect(x+4,y+4,4,h-8);
+    // Layered reflections and slim mullions give the glass a more finished architectural feel.
+    ctx.fillStyle="rgba(244,249,238,.34)";ctx.fillRect(x+4,y+4,4,h-8);
+    ctx.fillStyle="rgba(215,231,222,.16)";ctx.fillRect(x+w*.68,y+3,2,h-6);
+    ctx.fillStyle="rgba(7,20,26,.30)";ctx.fillRect(x+w*.5,y,1.5,h);
+    ctx.fillStyle="rgba(235,241,230,.13)";ctx.fillRect(x+2,y+h*.72,w-4,2);
     ctx.fillStyle=p.frame;ctx.fillRect(c*fw,top+f*fh,fw,4);
   }
   ctx.fillStyle=style===2?"#315b50":"#526d69";ctx.fillRect(0,ground,256,82);
