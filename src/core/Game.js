@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
 import { ROUTES } from "../world/RouteCatalog.js";
-import { buildRoad } from "../world/RoadSystem.js?v=20261231-smoothpass8";
-import { buildCity } from "../world/CityWorld.js?v=20261231-smoothpass8";
-import { buildMountain, terrainHeight } from "../world/MountainWorld.js?v=20261231-smoothpass8";
+import { buildRoad } from "../world/RoadSystem.js?v=20261231-smoothpass9";
+import { buildCity } from "../world/CityWorld.js?v=20261231-smoothpass9";
+import { buildMountain, terrainHeight } from "../world/MountainWorld.js?v=20261231-smoothpass9";
 import { createBike } from "../bike/Bike.js?v=20261230-brakeanchor1";
-import { createTraffic } from "../world/Traffic.js?v=20261231-smoothpass8";
+import { createTraffic } from "../world/Traffic.js?v=20261231-smoothpass9";
 
 export class CozyWorld {
   constructor(canvas, options={}) {
