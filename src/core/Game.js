@@ -45,7 +45,10 @@ export class CozyWorld {
         const environment=pmrem.fromEquirectangular(hdr).texture;
         this.scene.environment=environment;
         this.scene.environmentIntensity=.48;
-        hdr.dispose();pmrem.dispose();
+        this.skyTexture=hdr;
+        this.scene.background=hdr;
+        this.scene.backgroundIntensity=.88;
+        pmrem.dispose();
       },
       undefined,
       error=>{console.warn("Cozy Ride daylight environment could not be loaded.",error);pmrem.dispose();}
@@ -126,7 +129,7 @@ export class CozyWorld {
     }
     this.curve=buildRoad(this.scene,points,{width:id==="bsd"?13.5:8.5,urban:id==="bsd"});
     if(id==="mountain")buildMountain(this.scene,this.curve,8.5);
-    if(id==="bsd"){buildCity(this.scene,this.curve);this.traffic=createTraffic(this.scene,this.curve,12);}
+    if(id==="bsd"){buildCity(this.scene,this.curve);this.traffic=createTraffic(this.scene,this.curve,16);}
     const start=this.curve.getPointAt(.025),tan=this.curve.getTangentAt(.025);
     // Follow the actual smoothed road spline, not the unsmoothed terrain function.
     // Wheel hub is 0.68 above the bike root and tire outer radius is 0.595;
