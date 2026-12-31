@@ -224,7 +224,7 @@ export function buildCity(scene,curve){
     dummy.position.set(p.x,2.05,p.z);dummy.scale.set(1,1,1);dummy.updateMatrix();signBoards.setMatrixAt(idx,dummy.matrix);
   }
   signPosts.instanceMatrix.needsUpdate=true;signBoards.instanceMatrix.needsUpdate=true;scene.add(signPosts,signBoards);
-  // Replace one procedural tower with the detailed, licensed Sketchfab office model.
+  // Replace one procedural tower with the detailed local office GLB model.
   if(importedSpot){
     const loader=new GLTFLoader();
     loader.load("./assets/models/modern_office_building.glb",gltf=>{
