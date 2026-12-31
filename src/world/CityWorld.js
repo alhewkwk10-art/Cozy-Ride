@@ -94,7 +94,7 @@ export function buildCity(scene,curve){
   const addBuildingMass=(parent,mat,w,h,d,x,y,z)=>{
     const radius=Math.min(.11,w*.025,h*.025,d*.025);
     const mesh=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,radius),mat);
-    mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+    mesh.position.set(x,y,z);mesh.castShadow=false;mesh.receiveShadow=true;parent.add(mesh);return mesh;
   };
   for(let i=0;i<46;i++){
     const t=.025+i*.0205,side=i%2===0?1:-1,style=i%3;
