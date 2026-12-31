@@ -17,7 +17,8 @@ export class CozyWorld {
     this.scene.fog=new THREE.Fog(0xa8cbd7,95,520);
     this.camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1800);
     this.renderer=new THREE.WebGLRenderer({canvas,antialias:!matchMedia("(max-width:800px)").matches,powerPreference:"high-performance"});
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+    const isMobile=matchMedia("(max-width:800px)").matches;
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.25:1.75));
     this.renderer.setSize(innerWidth,innerHeight);
     this.renderer.outputColorSpace=THREE.SRGBColorSpace;
     this.renderer.toneMapping=THREE.ACESFilmicToneMapping;
