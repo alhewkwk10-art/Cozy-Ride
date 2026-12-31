@@ -87,7 +87,7 @@ const report=(error)=>{
   window.dispatchEvent(new CustomEvent("cozy:error",{detail:"Komponen 3D gagal dimuat: "+(error?.message||String(error))+". Periksa koneksi internet, lalu muat ulang."}));
 };
 try{
-  const module=await import("./src/core/Game.js?v=20261231-smoothvisual1");
+  const module=await import("./src/core/Game.js?v=20261231-pbr1");
   CozyWorldClass=module.CozyWorld;
   if(typeof CozyWorldClass!=="function")throw new Error("Class CozyWorld tidak ditemukan");
   window.dispatchEvent(new Event("cozy:ready"));
