@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { ROUTES } from "../world/RouteCatalog.js";
-import { buildRoad } from "../world/RoadSystem.js?v=20261231-pbr1";
-import { buildCity } from "../world/CityWorld.js?v=20261231-pbr1";
-import { buildMountain, terrainHeight } from "../world/MountainWorld.js?v=20261231-pbr1";
+import { buildRoad } from "../world/RoadSystem.js?v=20261231-smoothpass2";
+import { buildCity } from "../world/CityWorld.js?v=20261231-smoothpass2";
+import { buildMountain, terrainHeight } from "../world/MountainWorld.js?v=20261231-smoothpass2";
 import { createBike } from "../bike/Bike.js?v=20261230-brakeanchor1";
-import { createTraffic } from "../world/Traffic.js?v=20261231-pbr1";
+import { createTraffic } from "../world/Traffic.js?v=20261231-smoothpass2";
 
 export class CozyWorld {
   constructor(canvas, options={}) {
