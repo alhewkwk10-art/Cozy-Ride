@@ -16,3 +16,12 @@ CC0 assets do not require attribution. They are listed here for project provenan
 - **Kloofendal 48d Partly Cloudy (Pure Sky)** — Greg Zaal and Jarod Guest, Poly Haven. Used as the 1K daylight reflection environment map.
   - https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
   - License: https://creativecommons.org/publicdomain/zero/1.0/
+
+## CC0 1.0 — Mint
+
+- **Modern Building** — Mint. Textured mixed-use commercial building used as a city-scene replacement model.
+  - https://mint.gg/free-3d-models/modern-commercial-building
+  - License: https://creativecommons.org/publicdomain/zero/1.0/
+- **Realistic City Building** — Mint. Textured four-storey street building used as a city-scene replacement model.
+  - https://mint.gg/free-3d-models/realistic-city-building
+  - License: https://creativecommons.org/publicdomain/zero/1.0/
