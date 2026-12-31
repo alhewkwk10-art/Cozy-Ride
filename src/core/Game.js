@@ -1,10 +1,11 @@
 import * as THREE from "three";
+import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
 import { ROUTES } from "../world/RouteCatalog.js";
-import { buildRoad } from "../world/RoadSystem.js?v=20261231-smoothpass2";
-import { buildCity } from "../world/CityWorld.js?v=20261231-smoothpass2";
-import { buildMountain, terrainHeight } from "../world/MountainWorld.js?v=20261231-smoothpass2";
+import { buildRoad } from "../world/RoadSystem.js?v=20261231-smoothpass3";
+import { buildCity } from "../world/CityWorld.js?v=20261231-smoothpass3";
+import { buildMountain, terrainHeight } from "../world/MountainWorld.js?v=20261231-smoothpass3";
 import { createBike } from "../bike/Bike.js?v=20261230-brakeanchor1";
-import { createTraffic } from "../world/Traffic.js?v=20261231-smoothpass2";
+import { createTraffic } from "../world/Traffic.js?v=20261231-smoothpass3";
 
 export class CozyWorld {
   constructor(canvas, options={}) {
@@ -33,6 +34,22 @@ export class CozyWorld {
     sun.shadow.camera.near=1;sun.shadow.camera.far=360;
     sun.shadow.bias=-0.00018;
     this.scene.add(sun);
+    // CC0 Poly Haven daylight sky converted to a PMREM environment map.
+    // This gives bike paint, glass, helmets and road props natural reflections
+    // while keeping the existing lightweight sky/fog backdrop.
+    const pmrem=new THREE.PMREMGenerator(this.renderer);
+    pmrem.compileEquirectangularShader();
+    new RGBELoader().setDataType(THREE.HalfFloatType).load(
+      "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
+      hdr=>{
+        const environment=pmrem.fromEquirectangular(hdr).texture;
+        this.scene.environment=environment;
+        this.scene.environmentIntensity=.48;
+        hdr.dispose();pmrem.dispose();
+      },
+      undefined,
+      error=>{console.warn("Cozy Ride daylight environment could not be loaded.",error);pmrem.dispose();}
+    );
     this.clock=new THREE.Clock();this.routeId=null;this.curve=null;this.bike=null;this.traffic=null;
     this.keys={go:false,brake:false,reverse:false,left:false,right:false};
     this.cameraDistance=7.2;this.cameraPitch=.22;this.cameraYaw=0;this.dragging=false;this.lastPointer={x:0,y:0};
