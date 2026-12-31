@@ -25,6 +25,15 @@ function makeAsphaltTexture(){
   return tex;
 }
 
+function loadTiledPBR(url,repeatX=1.25,repeatY=34,color=false){
+  const texture=new THREE.TextureLoader().load(url);
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+  texture.repeat.set(repeatX,repeatY);
+  texture.anisotropy=8;
+  if(color)texture.colorSpace=THREE.SRGBColorSpace;
+  return texture;
+}
+
 function ribbon(curve,width,material,yOffset=0,segments=420,lateralOffset=0){
   const positions=[],uvs=[],indices=[];
   for(let i=0;i<=segments;i++){
@@ -43,14 +52,22 @@ function ribbon(curve,width,material,yOffset=0,segments=420,lateralOffset=0){
 export function buildRoad(scene,points,options={}){
   const curve=new THREE.CatmullRomCurve3(points.map(p=>p&&p.isVector3?p.clone():new THREE.Vector3(...p)),false,"centripetal",.35);
   const asphaltTexture=makeAsphaltTexture();
-  const asphalt=new THREE.MeshStandardMaterial({map:asphaltTexture,bumpMap:asphaltTexture,bumpScale:.035,color:0xd0d1ce,roughness:.94});
+  const asphalt=new THREE.MeshStandardMaterial({map:asphaltTexture,bumpMap:asphaltTexture,bumpScale:.018,color:0xd0d1ce,roughness:.94});
+  // CC0 Poly Haven asphalt PBR maps: real aggregate, normal detail and physically based roughness.
+  const asphaltDiffuse=loadTiledPBR("https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_diff_1k.jpg",1.25,34,true);
+  const asphaltNormal=loadTiledPBR("https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_nor_gl_1k.jpg",1.25,34);
+  const asphaltRough=loadTiledPBR("https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_rough_1k.jpg",1.25,34);
+  asphalt.map=asphaltDiffuse;asphalt.normalMap=asphaltNormal;asphalt.normalScale.set(.34,.34);asphalt.roughnessMap=asphaltRough;asphalt.bumpMap=null;asphalt.needsUpdate=true;
   const white=new THREE.MeshStandardMaterial({color:0xf4f1e6,roughness:.82});
   const yellow=new THREE.MeshStandardMaterial({color:0xf0c447,roughness:.82});
   const width=options.width??12.5,segments=options.segments??420;
   scene.add(ribbon(curve,width,asphalt,.035,segments));
   if(options.urban!==false){
     const curb=new THREE.MeshStandardMaterial({color:0xaeb0a9,roughness:.94});
-    const sidewalk=new THREE.MeshStandardMaterial({color:0xc9c8bd,roughness:1});
+    const sidewalkMap=loadTiledPBR("https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_worn_001/concrete_floor_worn_001_diff_1k.jpg",1.6,28,true);
+    const sidewalkNormal=loadTiledPBR("https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_worn_001/concrete_floor_worn_001_nor_gl_1k.jpg",1.6,28);
+    const sidewalkRough=loadTiledPBR("https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_worn_001/concrete_floor_worn_001_rough_1k.jpg",1.6,28);
+    const sidewalk=new THREE.MeshStandardMaterial({map:sidewalkMap,normalMap:sidewalkNormal,normalScale:new THREE.Vector2(.28,.28),roughnessMap:sidewalkRough,color:0xd1d0c7,roughness:1});
     // Painted pedestrian crossings at selected city junctions.
     const crossingMat=new THREE.MeshStandardMaterial({color:0xe9e8df,roughness:.9});
     const crossings=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.025,.48),crossingMat,36),dummy=new THREE.Object3D();
