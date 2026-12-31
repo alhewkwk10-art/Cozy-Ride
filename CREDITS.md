@@ -12,3 +12,7 @@ The following public-domain assets are used as PBR environment materials:
   - License: https://creativecommons.org/publicdomain/zero/1.0/
 
 CC0 assets do not require attribution. They are listed here for project provenance.
+
+- **Kloofendal 48d Partly Cloudy (Pure Sky)** — Greg Zaal and Jarod Guest, Poly Haven. Used as the 1K daylight reflection environment map.
+  - https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+  - License: https://creativecommons.org/publicdomain/zero/1.0/
