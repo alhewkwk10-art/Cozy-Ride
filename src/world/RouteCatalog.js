@@ -1,6 +1,6 @@
 export const ROUTES = {
   bsd: {
-    id: "bsd", name: "BSD City", subtitle: "Boulevard modern dan kawasan tropis",
+    id: "bsd", name: "Kota Modern", subtitle: "Gedung modern, kawasan hunian, dan lalu lintas perkotaan",
     start: [0, 0, 0],
     points: [[0,0,0],[0,0,-90],[18,0,-180],[52,0,-270],[65,0,-370],[40,0,-470],[-5,0,-560]]
   },
