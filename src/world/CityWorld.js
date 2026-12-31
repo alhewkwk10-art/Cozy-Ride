@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 function makeCityGroundTexture(){
   const canvas=document.createElement("canvas");canvas.width=512;canvas.height=512;
@@ -70,6 +71,7 @@ function makeHomeFacade(style){
 
 export function buildCity(scene,curve){
   let importedSpot=null;
+  const assetSpots=[];
   const dummy=new THREE.Object3D();
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(1800,1800),new THREE.MeshStandardMaterial({map:makeCityGroundTexture(),color:0xd4ddc8,roughness:1}));
   ground.rotation.x=-Math.PI/2;ground.position.y=-.16;scene.add(ground);
@@ -136,6 +138,9 @@ export function buildCity(scene,curve){
       addBox(b,trimMat,.12,podiumH*.62,.16,x-w*.095,podiumH*.48,d*.52);
     }
     if(i===0)importedSpot={x:p.x,z:p.z,yaw,height:h};
+    // Keep the procedural building as a fallback, then replace selected plots
+    // with textured, CC0 GLB architecture once the models finish loading.
+    if([4,10,16,22,28,34,40].includes(i))assetSpots.push({x:p.x,z:p.z,yaw,height:h,fallback:b,variant:assetSpots.length%2});
   }
   // A second, lower row of homes and shopfronts adds depth behind the main boulevard buildings.
   const lowGeo=new THREE.BoxGeometry(1,1,1),lowMat=[0,1,2].map(i=>new THREE.MeshStandardMaterial({map:makeHomeFacade(i),roughness:.86}));
@@ -221,19 +226,41 @@ export function buildCity(scene,curve){
   signPosts.instanceMatrix.needsUpdate=true;signBoards.instanceMatrix.needsUpdate=true;scene.add(signPosts,signBoards);
   // Replace one procedural tower with the detailed, licensed Sketchfab office model.
   if(importedSpot){
-    import("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js").then(({GLTFLoader})=>{
-      const loader=new GLTFLoader();
-      loader.load("./assets/models/modern_office_building.glb",gltf=>{
-        if(scene.userData.activeWorld!=="bsd")return;
-        const model=gltf.scene;model.updateMatrixWorld(true);
+    const loader=new GLTFLoader();
+    loader.load("./assets/models/modern_office_building.glb",gltf=>{
+      if(scene.userData.activeWorld!=="bsd")return;
+      const model=gltf.scene;model.updateMatrixWorld(true);
+      const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+      if(!Number.isFinite(size.y)||size.y<.01)return;
+      const scale=importedSpot.height/size.y,holder=new THREE.Group();
+      holder.position.set(importedSpot.x,0,importedSpot.z);holder.rotation.y=importedSpot.yaw;
+      model.scale.setScalar(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+      model.traverse(obj=>{if(obj.isMesh){obj.castShadow=false;obj.receiveShadow=false;obj.frustumCulled=true;}});
+      holder.add(model);scene.add(holder);
+    },undefined,error=>console.warn("Detailed BSD building model could not be loaded.",error));
+  }
+  if(assetSpots.length){
+    const loader=new GLTFLoader();
+    const urls=[
+      "https://mint.gg/free-3d-models/download/modern-commercial-building.glb",
+      "https://mint.gg/free-3d-models/download/realistic-city-building.glb"
+    ];
+    Promise.all(urls.map(url=>loader.loadAsync(url))).then(gltfs=>{
+      if(scene.userData.activeWorld!=="bsd")return;
+      const sources=gltfs.map(g=>g.scene);
+      assetSpots.forEach((spot,index)=>{
+        const model=sources[spot.variant].clone(true);
+        model.updateMatrixWorld(true);
         const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
         if(!Number.isFinite(size.y)||size.y<.01)return;
-        const scale=importedSpot.height/size.y,holder=new THREE.Group();
-        holder.position.set(importedSpot.x,0,importedSpot.z);holder.rotation.y=importedSpot.yaw;
+        const scale=spot.height/size.y,holder=new THREE.Group();
+        holder.position.set(spot.x,0,spot.z);holder.rotation.y=spot.yaw;
         model.scale.setScalar(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
         model.traverse(obj=>{if(obj.isMesh){obj.castShadow=false;obj.receiveShadow=false;obj.frustumCulled=true;}});
         holder.add(model);scene.add(holder);
-      },undefined,error=>console.warn("Detailed BSD building model could not be loaded.",error));
-    }).catch(error=>console.warn("GLTFLoader could not be imported; procedural city buildings remain available.",error));
+        scene.remove(spot.fallback);
+        spot.fallback.traverse(obj=>{if(obj.geometry)obj.geometry.dispose();});
+      });
+    }).catch(error=>console.warn("CC0 detailed city buildings unavailable; procedural buildings remain as fallback.",error));
   }
 }
